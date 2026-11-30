@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proclama — Presentación para iglesias</title>
+<style>
+:root{--bg:#14161b;--panel:#1c1f26;--panel2:#252932;--panel3:#2d323d;--line:#333947;--txt:#e8eaef;--mut:#9aa1b2;--acc:#4b8dff;--acc2:#2f6fe4;--live:#e5484d;--ok:#30a46c;--warn:#f5a524;}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px 11px;cursor:pointer;white-space:nowrap;transition:background .12s,border-color .12s}
+button:hover{border-color:#4f5769;background:var(--panel3)}
+button:disabled{opacity:.45;cursor:default}
+button.pri{background:var(--acc2);border-color:var(--acc2);color:#fff}
+button.pri:hover{background:var(--acc)}
+button.red{background:#7a2226;border-color:#9b2c31}
+button.red:hover{background:#9b2c31}
+button.on{background:var(--live);border-color:var(--live);color:#fff}
+button.ghost{background:transparent;border-color:transparent;padding:4px 7px}
+button.ghost:hover{background:var(--panel3)}
+button.sm{padding:3px 8px;font-size:12px}
+input,select,textarea{font:inherit;color:var(--txt);background:#101216;border:1px solid var(--line);border-radius:7px;padding:7px 9px;width:100%;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--acc)}
+input[type=checkbox]{width:auto}
+input[type=color]{padding:2px;height:34px}
+input[type=range]{padding:0}
+textarea{resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
+label.chk{display:flex;align-items:center;gap:7px;color:var(--txt);font-size:13px}
+.row{display:flex;gap:6px;align-items:center}
+.row>*{min-width:0}
+.grow{flex:1}
+.mut{color:var(--mut)}
+.small{font-size:12px}
+.hidden{display:none!important}
+#app{display:grid;grid-template-rows:52px 1fr 28px;height:100vh}
+header{display:flex;align-items:center;gap:8px;padding:0 12px;background:#101216;border-bottom:1px solid var(--line)}
+.brand{font-weight:800;font-size:18px;letter-spacing:.3px;margin-right:12px;display:flex;align-items:center;gap:8px}
+.brand i{font-style:normal;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#4b8dff,#9b5cff);font-size:15px}
+.spacer{flex:1}
+#clock{font-variant-numeric:tabular-nums;color:var(--mut);margin-right:6px}
+#projStatus{font-size:12px;padding:3px 8px;border-radius:20px;background:var(--panel2);color:var(--mut)}
+#projStatus.ok{background:#173d2a;color:#7ee2a8}
+main{display:grid;grid-template-columns:310px 1fr 390px;min-height:0}
+aside,#center{min-height:0;display:flex;flex-direction:column}
+#left{background:var(--panel);border-right:1px solid var(--line)}
+#right{background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:10px}
+#right>*{flex:none}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid var(--line)}
+.tabs button{border:0;border-radius:0;background:transparent;padding:9px 2px;font-size:12px;color:var(--mut);border-bottom:2px solid transparent}
+.tabs button span{display:block;font-size:17px;line-height:1.2}
+.tabs button.act{color:var(--txt);border-bottom-color:var(--acc);background:var(--panel2)}
+.pane{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+.list{display:flex;flex-direction:column;gap:3px}
+.li{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:7px;background:var(--panel2);border:1px solid transparent;cursor:pointer;user-select:none}
+.li:hover{border-color:var(--line)}
+.li.sel{border-color:var(--acc);background:#1f2b45}
+.li.live{box-shadow:inset 3px 0 0 var(--live)}
+.li .ic{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;font-size:14px;flex:none;background:var(--panel3)}
+.li .tt{flex:1;min-width:0}
+.li .tt b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li .tt small{display:block;color:var(--mut);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li .x{opacity:0}
+.li:hover .x{opacity:1}
+.li.drag-over{border-top:2px solid var(--acc)}
+.addgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+.addgrid button{padding:7px 4px;font-size:12px}
+.addgrid button span{display:block;font-size:16px}
+.sec-h{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--mut);font-weight:700;margin-top:4px}
+.box{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px}
+#center{background:var(--bg)}
+.ctop{display:flex;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+#ctitle{flex:1;min-width:0}
+#ctitle b{font-size:16px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ctitle small{color:var(--mut)}
+.slides{flex:1;overflow:auto;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--tw,220px),1fr));gap:14px;align-content:start}
+.card{cursor:pointer;border-radius:9px;background:var(--panel);border:2px solid transparent;padding:5px;transition:transform .08s}
+.card:hover{border-color:#47506a}
+.card.live{border-color:var(--live);box-shadow:0 0 0 3px rgba(229,72,77,.25)}
+.card .cap{display:flex;align-items:center;gap:6px;font-size:11px;margin-top:5px;color:var(--mut)}
+.card .tag{padding:1px 7px;border-radius:10px;font-weight:700;color:#fff;font-size:10.5px}
+.empty{color:var(--mut);text-align:center;padding:50px 20px;grid-column:1/-1}
+.empty b{display:block;font-size:18px;color:var(--txt);margin-bottom:6px}
+.screen{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:5px;background:#000}
+.screen>.stage{transform-origin:0 0}
+.stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;background:#000}
+.layer{position:absolute;inset:0}
+.fill{position:absolute;inset:0;width:100%;height:100%}
+.pv{position:relative;overflow:hidden;background:#000}
+.pv-wrap{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:#000}
+.pv-wrap>.layer{transition:opacity .4s}
+.pv-msg{position:absolute;left:0;right:0;bottom:0;height:96px;background:rgba(160,20,28,.92);color:#fff;font:700 52px/96px system-ui,sans-serif;white-space:nowrap;overflow:hidden;z-index:20;display:none}
+.pv-msg span{display:inline-block;padding-left:100%;animation:tick 18s linear infinite}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+.plabel{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:800;letter-spacing:.9px;color:var(--mut);margin:4px 0 6px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--live);box-shadow:0 0 8px var(--live)}
+#livePrev{width:100%;aspect-ratio:16/9;border-radius:6px;border:2px solid var(--live)}
+#nextPrev{border:1px solid var(--line)}
+.ctrls{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.ctrls.c3{grid-template-columns:1fr 1fr 1fr}
+.ctrls button{padding:9px 4px}
+.ctrls .big{font-size:15px;font-weight:700}
+footer{display:flex;align-items:center;gap:16px;padding:0 12px;font-size:11.5px;color:var(--mut);background:#101216;border-top:1px solid var(--line);overflow:hidden;white-space:nowrap}
+kbd{background:var(--panel3);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font:11px ui-monospace,monospace;color:var(--txt)}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:100;padding:20px}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(640px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.modal.wide{width:min(1050px,100%)}
+.modal h3{margin:0;padding:13px 16px;border-bottom:1px solid var(--line);font-size:16px;display:flex;align-items:center}
+.modal h3 .x{margin-left:auto}
+.modal .mb{padding:14px 16px;overflow:auto;flex:1}
+.modal .mf{padding:11px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 12px}
+.split{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.chip{padding:2px 9px;border-radius:12px;font-size:11.5px;font-weight:700;color:#fff}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.mitem{border-radius:7px;overflow:hidden;background:#000;cursor:pointer;border:2px solid transparent;position:relative}
+.mitem:hover{border-color:var(--acc)}
+.mitem img,.mitem video{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.mitem small{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);padding:2px 6px;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mitem .badge{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.75);font-size:10px;padding:1px 5px;border-radius:4px}
+.verses{max-height:260px;overflow:auto;font-size:13px;line-height:1.5}
+.verses p{margin:0 0 5px}
+.verses sup{color:var(--warn);font-weight:700;margin-right:3px}
+.toast{position:fixed;bottom:42px;left:50%;transform:translateX(-50%);background:#0d0f13;border:1px solid var(--line);padding:9px 16px;border-radius:9px;z-index:200;box-shadow:0 8px 30px rgba(0,0,0,.5);transition:opacity .3s}
+#fullOverlay{position:fixed;inset:0;z-index:150;background:#000;display:none;cursor:none}
+#fullOverlay .pv{position:absolute;inset:0}
+.hint{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.7);color:#fff;padding:8px 14px;border-radius:8px;font:14px system-ui;z-index:50;transition:opacity 1s;pointer-events:none}
+.thcard{display:flex;gap:9px;align-items:center;padding:6px;border-radius:8px;background:var(--panel2);border:1px solid transparent}
+.thcard:hover{border-color:var(--line)}
+.thcard .screen{width:100px;flex:none}
+.thcard b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.star{color:var(--warn)}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#3a4050;border-radius:6px;border:2px solid transparent;background-clip:padding-box}::-webkit-scrollbar-track{background:transparent}
+/* Escenario */
+#stageView{position:fixed;inset:0;background:#000;color:#fff;display:grid;grid-template-rows:auto 1fr auto auto;font-family:system-ui,sans-serif}
+#stageView .top{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;font-size:4vh;font-weight:700;background:#111}
+#stageView .cur{padding:3vh 4vw;font-size:6.2vh;font-weight:700;line-height:1.3;white-space:pre-wrap;overflow:hidden;color:#fff}
+#stageView .nxt{padding:2vh 4vw;font-size:3.6vh;line-height:1.3;color:#8f97a8;border-top:2px solid #333;white-space:pre-wrap;max-height:30vh;overflow:hidden}
+#stageView .nxt b{color:#f5a524;font-size:2.4vh;letter-spacing:2px;display:block}
+#stageView .smsg{background:#f5a524;color:#000;font-size:5vh;font-weight:800;text-align:center;padding:1.5vh}
+@media (max-width:1150px){main{grid-template-columns:270px 1fr 320px}}
+</style>
+</head>
+<body>
+<div id="app" class="hidden">
+  <header>
+    <div class="brand"><i>✦</i>Proclama</div>
+    <button id="btnProj" title="Abre la ventana de salida para el proyector o segunda pantalla">🖥 Abrir proyector</button>
+    <button id="btnFull" title="Proyectar en esta misma pantalla (pantalla completa)">⛶ Proyectar aquí</button>
+    <button id="btnStage" title="Pantalla de escenario para músicos y predicador">🎤 Escenario</button>
+    <span id="projStatus">Proyector desconectado</span>
+    <div class="spacer"></div>
+    <span id="clock"></span>
+    <button id="btnSettings">⚙ Ajustes</button>
+    <button id="btnHelp" title="Ayuda y atajos">?</button>
+  </header>
+  <main>
+    <aside id="left">
+      <nav class="tabs">
+        <button data-tab="svc" class="act"><span>📋</span>Servicio</button>
+        <button data-tab="songs"><span>🎵</span>Canciones</button>
+        <button data-tab="bible"><span>📖</span>Biblia</button>
+        <button data-tab="media"><span>🖼</span>Medios</button>
+        <button data-tab="themes"><span>🎨</span>Temas</button>
+      </nav>
+      <section class="pane" id="tab-svc"></section>
+      <section class="pane hidden" id="tab-songs"></section>
+      <section class="pane hidden" id="tab-bible"></section>
+      <section class="pane hidden" id="tab-media"></section>
+      <section class="pane hidden" id="tab-themes"></section>
+    </aside>
+    <section id="center">
+      <div class="ctop"><div id="ctitle"></div><div id="cactions" class="row"></div></div>
+      <div id="slides" class="slides"></div>
+    </section>
+    <aside id="right">
+      <div class="plabel"><span class="dot"></span>EN VIVO <span id="liveInfo" class="mut" style="font-weight:500;letter-spacing:0;margin-left:auto;font-size:11.5px"></span></div>
+      <div id="livePrev" class="pv"></div>
+      <div class="ctrls">
+        <button id="bPrev" class="big">◀ Anterior</button>
+        <button id="bNext" class="big pri">Siguiente ▶</button>
+      </div>
+      <div class="ctrls c3">
+        <button id="bBlack" title="Pantalla negra (B)">⬛ Negro</button>
+        <button id="bClear" title="Ocultar texto, dejar fondo (C)">⌫ Sin texto</button>
+        <button id="bLogo" title="Mostrar logo (L)">✦ Logo</button>
+      </div>
+      <div class="plabel">SIGUIENTE</div>
+      <div class="screen" id="nextPrev"><div class="stage"></div></div>
+      <div class="plabel" style="margin-top:12px">AVISO EN PANTALLA</div>
+      <div class="box">
+        <input id="msgText" placeholder="Ej: Se solicita a los padres de Juan acudir a la sala cuna">
+        <div class="row" style="margin-top:6px"><button id="msgShow" class="grow">Mostrar aviso</button><button id="msgHide" class="grow">Ocultar</button></div>
+      </div>
+      <div class="plabel" style="margin-top:12px">MENSAJE AL ESCENARIO</div>
+      <div class="box">
+        <input id="stMsgText" placeholder="Solo lo ve la pantalla de escenario (ej: 5 minutos)">
+        <div class="row" style="margin-top:6px"><button id="stMsgShow" class="grow">Enviar</button><button id="stMsgHide" class="grow">Quitar</button></div>
+      </div>
+    </aside>
+  </main>
+  <footer>
+    <span><kbd>→</kbd>/<kbd>Espacio</kbd> siguiente</span><span><kbd>←</kbd> anterior</span><span><kbd>B</kbd> negro</span><span><kbd>C</kbd> sin texto</span><span><kbd>L</kbd> logo</span><span><kbd>Esc</kbd> limpiar</span><span><kbd>1</kbd>–<kbd>9</kbd> ir a diapositiva</span>
+    <span class="spacer"></span><span id="saveState">Guardado</span>
+  </footer>
+</div>
+<div id="modalRoot"></div>
+<div id="fullOverlay"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   PROCLAMA — software de presentación para iglesias (archivo único)
+   Modos: ?modo=proyector  |  ?modo=escenario  |  (sin modo) operador
+   ===================================================================== */
+const MODE = new URLSearchParams(location.search).get('modo') || 'app';
+const W = 1920, H = 1080;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const mk = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-5);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const clone = o => JSON.parse(JSON.stringify(o));
+
+/* ---------------- Almacenamiento (IndexedDB para medios y Biblia) ---------------- */
+const DB = (() => {
+  let p = null; const mem = new Map();
+  const open = () => p || (p = new Promise(res => {
+    try { const r = indexedDB.open('proclama', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }
+    catch (e) { res(null); }
+  }));
+  const tx = async (mode, fn, fb) => {
+    const db = await open(); if (!db) return fb();
+    return new Promise(res => { try { const st = db.transaction('kv', mode).objectStore('kv'); const rq = fn(st); rq.onsuccess = () => res(rq.result); rq.onerror = () => res(fb()); } catch (e) { res(fb()); } });
+  };
+  return {
+    get: k => tx('readonly', st => st.get(k), () => mem.get(k)),
+    set: (k, v) => tx('readwrite', st => st.put(v, k), () => { mem.set(k, v); }),
+    del: k => tx('readwrite', st => st.delete(k), () => { mem.delete(k); })
+  };
+})();
+const mediaURLs = new Map();
+async function mediaURL(id) {
+  if (!id) return null;
+  if (mediaURLs.has(id)) return mediaURLs.get(id);
+  const b = await DB.get('m:' + id); if (!b) return null;
+  const u = URL.createObjectURL(b); mediaURLs.set(id, u); return u;
+}
+
+/* ---------------- Temas ---------------- */
+const BASE_THEME = { id: 't-azul', name: 'Azul profundo', font: '"Segoe UI", Roboto, Arial, sans-serif', size: 100, color: '#ffffff', bold: true, upper: false, shadow: true, outline: false, align: 'center', valign: 'center', margin: 110, lineH: 1.25, bgType: 'gradient', bg1: '#0f2557', bg2: '#22104a', angle: 135, mediaId: '', dim: 0, refColor: '#ffd479', titleColor: '#ffd479', scriptScale: 0.85 };
+const PRESET_THEMES = [
+  BASE_THEME,
+  { ...BASE_THEME, id: 't-negro', name: 'Negro clásico', bgType: 'color', bg1: '#000000', bg2: '#000000' },
+  { ...BASE_THEME, id: 't-atardecer', name: 'Atardecer', bg1: '#f0743e', bg2: '#5b1647', angle: 160 },
+  { ...BASE_THEME, id: 't-bosque', name: 'Bosque sereno', bg1: '#0c4632', bg2: '#04140f', angle: 180 },
+  { ...BASE_THEME, id: 't-escritura', name: 'Escritura dorada', font: 'Georgia, "Times New Roman", serif', bold: false, bg1: '#1c1a17', bg2: '#3a2e1c', refColor: '#e6c27a', titleColor: '#e6c27a', align: 'left', size: 90 },
+  { ...BASE_THEME, id: 't-claro', name: 'Claro minimalista', color: '#1b1d22', shadow: false, bgType: 'color', bg1: '#f3f0e8', bg2: '#f3f0e8', refColor: '#8a5a12', titleColor: '#2f6fe4' },
+  { ...BASE_THEME, id: 't-tercio', name: 'Tercio inferior', valign: 'bottom', size: 70, margin: 80, bgType: 'color', bg1: '#00b140', bg2: '#00b140', outline: true }
+];
+const FONTS = [
+  ['"Segoe UI", Roboto, Arial, sans-serif', 'Sans moderna'], ['Arial, Helvetica, sans-serif', 'Arial'], ['Verdana, Geneva, sans-serif', 'Verdana'],
+  ['"Trebuchet MS", sans-serif', 'Trebuchet'], ['Tahoma, sans-serif', 'Tahoma'], ['Georgia, "Times New Roman", serif', 'Georgia'],
+  ['"Times New Roman", Times, serif', 'Times New Roman'], ['"Palatino Linotype", Palatino, serif', 'Palatino'], ['Impact, "Arial Black", sans-serif', 'Impact'],
+  ['"Arial Black", Arial, sans-serif', 'Arial Black'], ['"Comic Sans MS", cursive', 'Informal']
+];
+const fullTheme = t => Object.assign({}, BASE_THEME, t || {});
+
+/* ---------------- Render compartido (proyector, vistas previas, miniaturas) ---------------- */
+function fmtCD(end) {
+  let ms = Math.max(0, end - Date.now()); const t = Math.ceil(ms / 1000);
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+  const p = n => String(n).padStart(2, '0');
+  return h ? `${h}:${p(m)}:${p(s)}` : `${p(m)}:${p(s)}`;
+}
+function bgSpec(p) {
+  const s = p.slide || {}; const th = fullTheme(p.theme);
+  if (p.black || p.logo || s.kind === 'logo' || s.kind === 'blank') return { c: '#000' };
+  if (s.kind === 'media') return { c: '#000', media: { id: s.mediaId, type: s.mediaType, loop: s.loop, mute: s.mute, fit: s.fit || 'cover', slide: true } };
+  const r = { c: th.bg1, grad: th.bgType === 'gradient' ? `linear-gradient(${th.angle}deg, ${th.bg1}, ${th.bg2})` : null, dim: +th.dim || 0 };
+  if (th.bgType === 'media' && th.mediaId) r.media = { id: th.mediaId, type: th.mediaType, loop: true, mute: true, fit: 'cover' };
+  return r;
+}
+async function attachMedia(host, m, o) {
+  const u = await mediaURL(m.id); if (!u) return;
+  let node;
+  if (m.type === 'video') {
+    node = document.createElement('video'); node.className = 'fill'; node.playsInline = true; node.muted = true;
+    node.style.objectFit = m.fit;
+    if (o.thumb) { node.preload = 'metadata'; node.src = u + '#t=1'; }
+    else { node.src = u; node.loop = m.loop !== false; node.muted = !!(o.muted || m.mute); node.autoplay = true; node.play().catch(() => { node.muted = true; node.play().catch(() => {}); }); }
+  } else {
+    node = document.createElement('img'); node.className = 'fill'; node.src = u; node.style.objectFit = m.fit; node.draggable = false;
+  }
+  host.prepend(node);
+}
+function renderBg(el, spec, o = {}) {
+  el.innerHTML = ''; el.style.background = spec.grad || spec.c;
+  if (spec.media && spec.media.id) attachMedia(el, spec.media, o);
+  if (spec.dim) { const d = mk('div', 'fill'); d.style.background = `rgba(0,0,0,${spec.dim})`; el.append(d); }
+}
+function fitText(box, inner, max) {
+  const fits = () => inner.scrollHeight <= box.clientHeight + 1 && inner.scrollWidth <= box.clientWidth + 1;
+  inner.style.fontSize = max + 'px'; if (fits()) return;
+  let lo = 16, hi = max, best = lo;
+  for (let i = 0; i < 10; i++) { const mid = (lo + hi) / 2; inner.style.fontSize = mid + 'px'; if (fits()) { best = mid; lo = mid; } else hi = mid; }
+  inner.style.fontSize = Math.floor(best) + 'px';
+}
+function renderContent(el, p, o = {}) {
+  el.innerHTML = '';
+  const s = p.slide || { kind: 'blank' }; const th = fullTheme(p.theme);
+  if (p.black || s.kind === 'blank') return;
+  if (p.logo || s.kind === 'logo') {
+    const box = mk('div', 'fill'); box.style.cssText = 'display:flex;align-items:center;justify-content:center;flex-direction:column';
+    if (p.logoId) { const img = mk('img'); img.style.cssText = 'max-width:60%;max-height:60%;object-fit:contain'; mediaURL(p.logoId).then(u => { if (u) img.src = u; }); box.append(img); }
+    else box.innerHTML = `<div style="font:800 120px/1.1 ${th.font};color:#fff;text-align:center;letter-spacing:2px">${esc(p.churchName || 'Proclama')}</div><div style="width:240px;height:6px;background:linear-gradient(90deg,#4b8dff,#9b5cff);margin-top:40px;border-radius:3px"></div>`;
+    el.append(box); return;
+  }
+  if (p.clear || s.kind === 'media') return;
+  const vmap = { top: 'flex-start', center: 'center', bottom: 'flex-end' };
+  const box = mk('div'); box.style.cssText = `position:absolute;inset:${th.margin}px;display:flex;flex-direction:column;justify-content:${vmap[th.valign] || 'center'};text-align:${th.align}`;
+  const inner = mk('div'); inner.style.cssText = `flex:none;font-family:${th.font};color:${th.color};font-weight:${th.bold ? 700 : 400};line-height:${th.lineH};text-transform:${th.upper ? 'uppercase' : 'none'};white-space:pre-wrap;overflow-wrap:break-word;` +
+    `text-shadow:${th.shadow ? '0 4px 18px rgba(0,0,0,.6),0 2px 4px rgba(0,0,0,.85)' : 'none'};-webkit-text-stroke:${th.outline ? '3px rgba(0,0,0,.9)' : '0'};paint-order:stroke fill`;
+  let html = '';
+  if (s.title) html += `<div style="color:${th.titleColor};font-size:1.12em;margin-bottom:.35em">${esc(s.title)}</div>`;
+  if (s.kind === 'countdown') {
+    const end = s.cdEnd || (Date.now() + (s.minutes || 5) * 60000);
+    html += `<div ${s.cdEnd ? `data-cd="${s.cdEnd}"` : ''} style="font-size:2.4em;font-variant-numeric:tabular-nums;font-weight:800">${s.cdEnd ? fmtCD(end) : fmtCD(end + 999)}</div>`;
+  } else if (s.verses) {
+    html += `<div style="white-space:normal">${s.verses.map(v => (s.nums ? `<sup style="font-size:.55em;color:${th.refColor};margin-right:.2em">${v.n}</sup>` : '') + esc(v.text)).join(' ')}</div>`;
+  } else if (s.text) html += `<div>${esc(s.text)}</div>`;
+  if (s.ref) html += `<div style="color:${th.refColor};font-size:.6em;margin-top:.7em;font-weight:600">${esc(s.ref)}</div>`;
+  inner.innerHTML = html; box.append(inner); el.append(box);
+  const max = th.size * (s.kind === 'scripture' ? (th.scriptScale || .85) : 1) * (s.kind === 'countdown' ? .8 : 1);
+  fitText(box, inner, max);
+  if (s.foot) { const f = mk('div'); f.style.cssText = `position:absolute;left:${th.margin}px;right:${th.margin}px;bottom:26px;font:400 26px ${th.font};color:${th.color};opacity:.7;text-align:${th.align === 'left' ? 'left' : 'center'}`; f.textContent = s.foot; el.append(f); }
+}
+function renderStage(stage, p, o = {}) {
+  stage.innerHTML = '';
+  const b = mk('div', 'layer'), c = mk('div', 'layer'); stage.append(b, c);
+  renderBg(b, bgSpec(p), o); renderContent(c, p, o);
+}
+setInterval(() => { $$('[data-cd]').forEach(e => { e.textContent = fmtCD(+e.dataset.cd); }); }, 250);
+
+/* Vista de proyección con fundidos (ventana proyector, "proyectar aquí" y vista en vivo) */
+class ProjectorView {
+  constructor(root, opts = {}) {
+    this.root = root; this.o = opts; root.classList.add('pv');
+    this.wrap = mk('div', 'pv-wrap');
+    this.bgs = [mk('div', 'layer'), mk('div', 'layer')]; this.cts = [mk('div', 'layer'), mk('div', 'layer')];
+    this.bgs.forEach(l => { l.style.opacity = 0; l.style.zIndex = 1; }); this.cts.forEach(l => { l.style.opacity = 0; l.style.zIndex = 5; });
+    this.msg = mk('div', 'pv-msg', '<span></span>');
+    this.wrap.append(...this.bgs, ...this.cts, this.msg); root.append(this.wrap);
+    this.bi = 0; this.ci = 0; this.bk = null; this.ck = null; this.t = {};
+    new ResizeObserver(() => this.layout()).observe(root); this.layout();
+  }
+  layout() {
+    const w = this.root.clientWidth, h = this.root.clientHeight; if (!w || !h) return;
+    const s = Math.min(w / W, h / H);
+    this.wrap.style.transform = `translate(${(w - W * s) / 2}px,${(h - H * s) / 2}px) scale(${s})`;
+  }
+  swap(kind, key, draw, dur) {
+    const L = kind === 'b' ? this.bgs : this.cts, iK = kind === 'b' ? 'bi' : 'ci';
+    clearTimeout(this.t[kind]);
+    const front = L[this[iK]], back = L[1 - this[iK]];
+    draw(back);
+    back.style.transition = front.style.transition = `opacity ${dur}ms ease`;
+    back.style.zIndex = kind === 'b' ? 2 : 6; front.style.zIndex = kind === 'b' ? 1 : 5;
+    requestAnimationFrame(() => { back.style.opacity = 1; front.style.opacity = 0; });
+    this[iK] = 1 - this[iK];
+    this.t[kind] = setTimeout(() => { front.querySelectorAll('video').forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); }); front.innerHTML = ''; }, dur + 80);
+  }
+  show(p) {
+    p = p || {}; const dur = p.transition ?? 400;
+    const spec = bgSpec(p), bk = JSON.stringify(spec);
+    if (bk !== this.bk) { this.bk = bk; this.swap('b', bk, el => renderBg(el, spec, { muted: this.o.muted }), dur); }
+    const ck = JSON.stringify([p.slide, p.theme, p.black, p.clear, p.logo, p.logoId, p.churchName]);
+    if (ck !== this.ck) { this.ck = ck; this.swap('c', ck, el => renderContent(el, p, {}), Math.min(dur, 350)); }
+    const m = (p.message || '').trim();
+    this.msg.style.display = m ? 'block' : 'none';
+    const sp = this.msg.firstChild; if (sp.textContent !== m) { sp.textContent = m; sp.style.animationDuration = Math.max(12, m.length * 0.32) + 's'; }
+  }
+}
+
+/* ---------------- Canal de comunicación entre ventanas ---------------- */
+let bc = null; try { bc = new BroadcastChannel('proclama-v1'); } catch (e) { }
+const post = m => { try { bc && bc.postMessage(m); } catch (e) { } };
+
+/* =====================================================================
+   MODO PROYECTOR
+   ===================================================================== */
+function bootProjector() {
+  document.title = 'Proclama — Proyector';
+  document.body.style.cssText = 'margin:0;background:#000;cursor:none';
+  const root = mk('div'); root.style.cssText = 'position:fixed;inset:0'; document.body.append(root);
+  const pv = new ProjectorView(root);
+  const hint = mk('div', 'hint', 'Doble clic o tecla F = pantalla completa · Arrastre esta ventana al proyector'); document.body.append(hint);
+  setTimeout(() => hint.style.opacity = 0, 5000);
+  if (bc) bc.onmessage = e => { const d = e.data || {}; if (d.type === 'show') pv.show(d.payload); };
+  post({ type: 'hello', who: 'proyector' });
+  setInterval(() => post({ type: 'alive', who: 'proyector' }), 2000);
+  const fs = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => { }); else document.exitFullscreen?.(); };
+  addEventListener('dblclick', fs);
+  addEventListener('keydown', e => { if (e.key === 'f' || e.key === 'F') { fs(); return; } post({ type: 'key', key: e.key, code: e.code }); if ([' ', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(e.key)) e.preventDefault(); });
+  let mt; addEventListener('mousemove', () => { document.body.style.cursor = 'default'; clearTimeout(mt); mt = setTimeout(() => document.body.style.cursor = 'none', 2000); });
+  addEventListener('beforeunload', () => post({ type: 'bye', who: 'proyector' }));
+}
+
+/* =====================================================================
+   MODO ESCENARIO (músicos / predicador)
+   ===================================================================== */
+function bootStage() {
+  document.title = 'Proclama — Escenario';
+  document.body.innerHTML = `<div id="stageView"><div class="top"><span id="sClock">--:--</span><span id="sCd" style="color:#f5a524"></span><span id="sInfo" style="font-size:2.6vh;color:#8f97a8;font-weight:500"></span></div><div class="cur" id="sCur"></div><div class="nxt"><b>SIGUIENTE</b><span id="sNext"></span></div><div class="smsg hidden" id="sMsg"></div></div>`;
+  const tick = () => { $('#sClock').textContent = new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }); };
+  setInterval(tick, 1000); tick();
+  let cdEnd = 0;
+  setInterval(() => { $('#sCd').textContent = cdEnd && cdEnd > Date.now() ? '⏱ ' + fmtCD(cdEnd) : ''; }, 250);
+  const txt = s => !s ? '' : s.kind === 'media' ? '[ ' + (s.label || 'Medio') + ' ]' : s.kind === 'logo' ? '[ Logo ]' : s.kind === 'countdown' ? (s.title || 'Cuenta regresiva') : ((s.title ? s.title + '\n' : '') + (s.verses ? s.verses.map(v => v.n + ' ' + v.text).join(' ') : (s.text || '')) + (s.ref ? '\n— ' + s.ref : ''));
+  if (bc) bc.onmessage = e => {
+    const d = e.data || {}; if (d.type !== 'show') return;
+    const p = d.payload || {}; const s = p.slide;
+    $('#sCur').textContent = p.black ? '[ PANTALLA NEGRA ]' : txt(s);
+    $('#sCur').style.fontSize = ($('#sCur').textContent.length > 220 ? 4.4 : 6.2) + 'vh';
+    $('#sNext').textContent = txt(d.next);
+    $('#sInfo').textContent = d.info || '';
+    cdEnd = s && s.kind === 'countdown' ? s.cdEnd : 0;
+    const m = $('#sMsg'); m.textContent = d.stageMsg || ''; m.classList.toggle('hidden', !d.stageMsg);
+  };
+  post({ type: 'hello', who: 'escenario' });
+  addEventListener('dblclick', () => document.documentElement.requestFullscreen?.().catch(() => { }));
+}
+
+/* =====================================================================
+   MODO OPERADOR
+   ===================================================================== */
+const BOOKS = [['Génesis', 'Gn Gen'], ['Éxodo', 'Ex Exo'], ['Levítico', 'Lv Lev'], ['Números', 'Nm Num'], ['Deuteronomio', 'Dt Deut'], ['Josué', 'Jos'], ['Jueces', 'Jue Jc'], ['Rut', 'Rt'], ['1 Samuel', '1S 1Sa 1Sam'], ['2 Samuel', '2S 2Sa 2Sam'], ['1 Reyes', '1R 1Re 1Rey'], ['2 Reyes', '2R 2Re 2Rey'], ['1 Crónicas', '1Cr 1Cro'], ['2 Crónicas', '2Cr 2Cro'], ['Esdras', 'Esd'], ['Nehemías', 'Neh'], ['Ester', 'Est'], ['Job', 'Jb'], ['Salmos', 'Sal Sl Salmo'], ['Proverbios', 'Pr Prov'], ['Eclesiastés', 'Ec Ecl'], ['Cantares', 'Cnt Cant Cantar'], ['Isaías', 'Is Isa'], ['Jeremías', 'Jer Jr'], ['Lamentaciones', 'Lm Lam'], ['Ezequiel', 'Ez Eze'], ['Daniel', 'Dn Dan'], ['Oseas', 'Os'], ['Joel', 'Jl'], ['Amós', 'Am'], ['Abdías', 'Abd'], ['Jonás', 'Jon'], ['Miqueas', 'Mi Miq'], ['Nahúm', 'Nah'], ['Habacuc', 'Hab'], ['Sofonías', 'Sof'], ['Hageo', 'Hag'], ['Zacarías', 'Zac'], ['Malaquías', 'Mal'], ['Mateo', 'Mt Mat'], ['Marcos', 'Mr Mc Mar'], ['Lucas', 'Lc Luc'], ['Juan', 'Jn Jua'], ['Hechos', 'Hch Hech'], ['Romanos', 'Ro Rom'], ['1 Corintios', '1Co 1Cor'], ['2 Corintios', '2Co 2Cor'], ['Gálatas', 'Ga Gal'], ['Efesios', 'Ef Efe'], ['Filipenses', 'Fil Flp'], ['Colosenses', 'Col'], ['1 Tesalonicenses', '1Ts 1Tes'], ['2 Tesalonicenses', '2Ts 2Tes'], ['1 Timoteo', '1Ti 1Tim'], ['2 Timoteo', '2Ti 2Tim'], ['Tito', 'Tit'], ['Filemón', 'Flm Filem'], ['Hebreos', 'He Heb'], ['Santiago', 'Stg Sant'], ['1 Pedro', '1P 1Pe 1Ped'], ['2 Pedro', '2P 2Pe 2Ped'], ['1 Juan', '1Jn 1Jua'], ['2 Juan', '2Jn 2Jua'], ['3 Juan', '3Jn 3Jua'], ['Judas', 'Jud'], ['Apocalipsis', 'Ap Apoc']];
+const BIBLE_URL = 'https://raw.githubusercontent.com/thiagobodruk/bible/master/json/es_rvr.json';
+
+const DEMO_SONG = {
+  id: 'demo-1', title: 'Canción de ejemplo — Grande es tu fidelidad (demo)', author: 'Proclama (texto de muestra)', ccli: '', arrangement: 'V1 C V2 C P C',
+  lyrics: `[Verso 1]\nCada mañana nueva es tu gracia\nComo el sol que vuelve a brillar\nEn tu presencia encuentro descanso\nTu amor no deja de alumbrar\n\n[Coro]\nTe alabaré, Señor, de corazón\nTu fidelidad no tiene fin\nCantaré de tu salvación\nPorque siempre estás aquí\n\n[Verso 2]\nEn el valle o en la montaña\nTu mano firme me guiará\nAunque el camino sea incierto\nTu palabra me sostendrá\n\n[Puente]\nSanto, santo, digno eres\nSanto, santo, eterno Rey\nSanto, santo, para siempre\nSanto eres tú, mi Dios`
+};
+
+let S = null;       // estado persistente
+let BIBLE = null;   // { name, books:[ [ [versos] ] ] }
+const UI = { tab: 'svc', sel: null, songQ: '', black: false, clear: false, logo: false, msg: '', stageMsg: '', projAlive: 0, stageAlive: 0, bibleRes: null };
+let live = null;    // { item, slides, idx, planIdx }
+let livePV = null, fullPV = null;
+
+function defaults() {
+  return {
+    songs: [clone(DEMO_SONG)], services: [], themes: PRESET_THEMES.map(clone), media: [], curService: null,
+    settings: { churchName: 'Mi Iglesia', logoId: '', defaultThemeId: 't-azul', scriptureThemeId: '', linesPerSlide: 4, versesPerSlide: 2, verseNums: true, transition: 450, showCopyright: true, bibleName: '', thumbSize: 220 }
+  };
+}
+function load() {
+  const d = defaults();
+  try { const j = JSON.parse(localStorage.getItem('proclama.v1') || 'null'); if (j) { Object.assign(d, j); d.settings = Object.assign(defaults().settings, j.settings || {}); } } catch (e) { }
+  if (!d.themes || !d.themes.length) d.themes = PRESET_THEMES.map(clone);
+  S = d;
+  if (!S.services.length) newService(true);
+  if (!S.services.find(s => s.id === S.curService)) S.curService = S.services[0].id;
+}
+let saveT;
+function save() {
+  $('#saveState').textContent = 'Guardando…';
+  clearTimeout(saveT);
+  saveT = setTimeout(() => {
+    try { localStorage.setItem('proclama.v1', JSON.stringify(S)); $('#saveState').textContent = 'Guardado ✓'; }
+    catch (e) { $('#saveState').textContent = '⚠ No se pudo guardar'; toast('No se pudo guardar: el almacenamiento del navegador está lleno o bloqueado. Exporte una copia de seguridad.'); }
+  }, 300);
+}
+function toast(msg, ms = 2600) { const t = mk('div', 'toast'); t.textContent = msg; document.body.append(t); setTimeout(() => { t.style.opacity = 0; setTimeout(() => t.remove(), 300); }, ms); }
+
+const svc = () => S.services.find(s => s.id === S.curService);
+const themeById = id => S.themes.find(t => t.id === id);
+const mediaById = id => S.media.find(m => m.id === id);
+function newService(silent) {
+  const d = new Date(); const next = new Date(d); next.setDate(d.getDate() + ((7 - d.getDay()) % 7));
+  const s = { id: uid(), name: 'Servicio dominical', date: next.toISOString().slice(0, 10), items: [] };
+  S.services.unshift(s); S.curService = s.id;
+  if (silent && S.songs[0]) s.items.push({ id: uid(), type: 'countdown', title: 'El servicio comienza en', minutes: 5 }, { id: uid(), type: 'song', songId: S.songs[0].id });
+  return s;
+}
+
+/* ---------------- Canciones: análisis de letras ---------------- */
+function parseSections(lyrics) {
+  const secs = []; let cur = null;
+  for (const raw of String(lyrics || '').replace(/\r/g, '').split('\n')) {
+    const m = raw.match(/^\s*\[(.+?)\]\s*$/);
+    if (m) { cur = { name: m[1].trim(), lines: [] }; secs.push(cur); continue; }
+    if (!cur) { if (!raw.trim()) continue; cur = { name: 'Verso', lines: [] }; secs.push(cur); }
+    cur.lines.push(raw.replace(/\s+$/, ''));
+  }
+  secs.forEach(s => { while (s.lines.length && !s.lines[s.lines.length - 1].trim()) s.lines.pop(); while (s.lines.length && !s.lines[0].trim()) s.lines.shift(); });
+  return secs;
+}
+function sectionCode(name) {
+  const n = norm(name); const num = (name.match(/\d+/) || [''])[0]; let c;
+  if (/^pre/.test(n)) c = 'PC'; else if (/^(coro|estribillo|chorus)/.test(n)) c = 'C'; else if (/^(verso|estrofa|verse)/.test(n)) c = 'V';
+  else if (/^(puente|bridge)/.test(n)) c = 'P'; else if (/^intro/.test(n)) c = 'I'; else if (/^(final|outro|coda|cierre)/.test(n)) c = 'F';
+  else if (/^tag/.test(n)) c = 'T'; else if (/^(interludio|instrumental)/.test(n)) c = 'IN'; else c = name.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase() || 'S';
+  return c + num;
+}
+function sectionColor(name) {
+  const c = sectionCode(name).replace(/\d+/g, '');
+  return { V: '#2f6fe4', C: '#d6453d', PC: '#8b4bd8', P: '#1f9d63', I: '#6b7280', F: '#6b7280', T: '#0e9aa7', IN: '#b7791f' }[c] || '#64748b';
+}
+function songOrder(song, arr) {
+  const secs = parseSections(song.lyrics);
+  const a = String(arr ?? song.arrangement ?? '').trim();
+  if (!a) return secs;
+  const out = [];
+  for (const tok of a.split(/[\s,]+/).filter(Boolean)) {
+    const T = tok.toUpperCase();
+    const f = secs.find(s => sectionCode(s.name).toUpperCase() === T) || secs.find(s => norm(s.name) === norm(tok)) || (T.length === 1 ? secs.find(s => sectionCode(s.name).replace(/\d+/, '') === T) : null);
+    if (f) out.push(f);
+  }
+  return out.length ? out : secs;
+}
+function songSlides(song, arr) {
+  const lps = +S.settings.linesPerSlide || 0; const out = [];
+  for (const sec of songOrder(song, arr)) {
+    const blocks = []; let b = [];
+    for (const l of sec.lines) { if (!l.trim()) { if (b.length) blocks.push(b); b = []; } else b.push(l); }
+    if (b.length) blocks.push(b);
+    const parts = [];
+    blocks.forEach(bl => { if (lps > 0 && bl.length > lps) { for (let i = 0; i < bl.length; i += lps) parts.push(bl.slice(i, i + lps)); } else parts.push(bl); });
+    if (!parts.length) parts.push(['']);
+    parts.forEach((pt, i) => out.push({ kind: 'song', text: pt.join('\n'), label: sec.name + (parts.length > 1 ? ` (${i + 1}/${parts.length})` : ''), section: sec.name }));
+  }
+  if (S.settings.showCopyright && out.length) {
+    const f = [song.title, song.author, song.ccli ? 'CCLI ' + song.ccli : ''].filter(Boolean).join(' · ');
+    if (f) out[0].foot = f;
+  }
+  return out;
+}
+
+/* ---------------- Construcción de diapositivas por elemento ---------------- */
+function buildSlides(it) {
+  if (!it) return [];
+  switch (it.type) {
+    case 'song': {
+      const song = S.songs.find(s => s.id === it.songId);
+      if (!song) return [{ kind: 'text', text: '(Canción eliminada de la biblioteca)', label: '—' }];
+      return songSlides(song, it.arrangement || undefined);
+    }
+    case 'scripture': {
+      const per = Math.max(1, +it.perSlide || +S.settings.versesPerSlide || 2); const out = []; const vs = it.verses || [];
+      for (let i = 0; i < vs.length; i += per) {
+        const ch = vs.slice(i, i + per); const a = ch[0].n, b = ch[ch.length - 1].n;
+        const ref = it.bookName ? `${it.bookName} ${it.chapter}:${a}${b !== a ? '-' + b : ''}` : it.ref;
+        out.push({ kind: 'scripture', verses: ch, nums: it.nums ?? S.settings.verseNums, ref: ref + (it.version ? ' · ' + it.version : ''), label: `v. ${a}${b !== a ? '–' + b : ''}`, section: 'Escritura' });
+      }
+      return out.length ? out : [{ kind: 'scripture', text: '(sin versículos)', ref: it.ref, label: '—' }];
+    }
+    case 'text': {
+      const parts = String(it.content || '').replace(/\r/g, '').split(/^\s*---\s*$/m).map(x => x.trim()).filter(Boolean);
+      return (parts.length ? parts : ['']).map((pt, i) => {
+        const lines = pt.split('\n'); let title = '';
+        if (lines[0] && lines[0].startsWith('#')) title = lines.shift().replace(/^#+\s*/, '');
+        return { kind: 'text', title, text: lines.join('\n').trim(), label: title || `Diapositiva ${i + 1}`, section: it.sub === 'anuncio' ? 'Anuncio' : 'Texto' };
+      });
+    }
+    case 'media': {
+      const m = mediaById(it.mediaId);
+      return [{ kind: 'media', mediaId: it.mediaId, mediaType: m ? m.type : 'image', loop: it.loop !== false, mute: !!it.mute, fit: it.fit || 'cover', label: m ? m.name : '(medio no encontrado)', section: 'Medio' }];
+    }
+    case 'countdown': return [{ kind: 'countdown', title: it.title || '', minutes: +it.minutes || 5, until: it.until || '', label: 'Cuenta regresiva', section: 'Cuenta' }];
+    case 'logo': return [{ kind: 'logo', label: 'Logo', section: 'Logo' }];
+    case 'blank': return [{ kind: 'blank', label: 'Negro', section: 'Logo' }];
+  }
+  return [];
+}
+function itemTitle(it) {
+  switch (it.type) {
+    case 'song': { const s = S.songs.find(x => x.id === it.songId); return s ? s.title : '(canción eliminada)'; }
+    case 'scripture': return it.ref + (it.version ? ' · ' + it.version : '');
+    case 'text': return it.title || (it.sub === 'anuncio' ? 'Anuncio' : 'Texto');
+    case 'media': { const m = mediaById(it.mediaId); return m ? m.name : '(medio)'; }
+    case 'countdown': return 'Cuenta regresiva ' + (it.until ? 'hasta ' + it.until : it.minutes + ' min');
+    case 'logo': return 'Logo de la iglesia';
+    case 'blank': return 'Pantalla negra';
+  }
+  return '—';
+}
+const ICONS = { song: ['🎵', '#1f3a6e'], scripture: ['📖', '#4a3a12'], text: ['📝', '#2b3d33'], media: ['🖼', '#3b2550'], countdown: ['⏱', '#4a2323'], logo: ['✦', '#30364a'], blank: ['⬛', '#222'] };
+function itemSub(it) {
+  const n = buildSlides(it).length;
+  const t = { song: 'Canción', scripture: 'Escritura', text: it.sub === 'anuncio' ? 'Anuncio' : 'Texto', media: 'Medio', countdown: 'Cuenta regresiva', logo: 'Logo', blank: 'Negro' }[it.type];
+  const th = it.themeId && themeById(it.themeId) ? ' · 🎨 ' + themeById(it.themeId).name : '';
+  return `${t} · ${n} diap.${it.type === 'song' && (it.arrangement) ? ' · ' + it.arrangement : ''}${th}`;
+}
+function themeFor(it) {
+  let t = it && it.themeId && themeById(it.themeId);
+  if (!t && it && it.type === 'scripture' && S.settings.scriptureThemeId) t = themeById(S.settings.scriptureThemeId);
+  if (!t && it && it.type === 'song') { const s = S.songs.find(x => x.id === it.songId); if (s && s.themeId) t = themeById(s.themeId); }
+  if (!t) t = themeById(S.settings.defaultThemeId) || S.themes[0] || BASE_THEME;
+  const r = fullTheme(t); if (r.bgType === 'media' && r.mediaId) { const m = mediaById(r.mediaId); r.mediaType = m ? m.type : 'image'; }
+  return r;
+}
+
+/* ---------------- Selección y transmisión en vivo ---------------- */
+function selectedItem() {
+  if (!UI.sel) return null;
+  if (UI.sel.src === 'plan') return svc().items.find(i => i.id === UI.sel.id) || null;
+  return UI.sel.item;
+}
+function planIndexOf(it) { return it ? svc().items.findIndex(i => i.id === it.id) : -1; }
+function select(it, src = 'plan') { UI.sel = it ? (src === 'plan' ? { src, id: it.id } : { src, item: it }) : null; renderPlan(); renderCenter(); }
+function payloadFor(it, slide) {
+  return { slide, theme: themeFor(it), black: UI.black, clear: UI.clear, logo: UI.logo, logoId: S.settings.logoId, churchName: S.settings.churchName, message: UI.msg, transition: +S.settings.transition };
+}
+function currentPayload() {
+  if (!live) return { slide: { kind: 'logo' }, theme: themeFor(null), black: UI.black, logo: true, logoId: S.settings.logoId, churchName: S.settings.churchName, message: UI.msg, transition: +S.settings.transition };
+  return payloadFor(live.item, live.slides[live.idx]);
+}
+function nextSlideInfo() {
+  if (!live) return null;
+  if (live.idx < live.slides.length - 1) return { slide: live.slides[live.idx + 1], item: live.item };
+  const items = svc().items; const pi = planIndexOf(live.item);
+  if (pi >= 0 && pi < items.length - 1) { const it = items[pi + 1]; return { slide: buildSlides(it)[0], item: it }; }
+  return null;
+}
+function broadcast() {
+  const p = currentPayload(); const n = nextSlideInfo();
+  const info = live ? `${itemTitle(live.item)} — ${live.idx + 1}/${live.slides.length}` : '';
+  post({ type: 'show', payload: p, next: n ? n.slide : null, info, stageMsg: UI.stageMsg });
+  livePV && livePV.show(p);
+  fullPV && fullPV.show(p);
+  const ns = $('#nextPrev .stage');
+  if (n) renderStage(ns, payloadFor(n.item, n.slide), { thumb: true }); else renderStage(ns, { black: true });
+  scaleScreens();
+  $('#liveInfo').textContent = info;
+  $('#bBlack').classList.toggle('on', UI.black); $('#bClear').classList.toggle('on', UI.clear); $('#bLogo').classList.toggle('on', UI.logo);
+  $$('#slides .card').forEach((c, i) => c.classList.toggle('live', !!live && selectedItem() && live.item.id === selectedItem().id && i === live.idx));
+  $$('#planList .li').forEach(li => li.classList.toggle('live', !!live && li.dataset.id === live.item.id));
+}
+function computeUntil(hhmm) { const [h, m] = hhmm.split(':').map(Number); const d = new Date(); d.setHours(h, m || 0, 0, 0); return d.getTime(); }
+function goLive(it, idx = 0) {
+  if (!it) return;
+  const slides = buildSlides(it); if (!slides.length) return;
+  slides.forEach(s => { if (s.kind === 'countdown') s.cdEnd = s.until ? computeUntil(s.until) : Date.now() + s.minutes * 60000; });
+  live = { item: it, slides, idx: Math.max(0, Math.min(idx, slides.length - 1)) };
+  UI.black = UI.clear = UI.logo = false;
+  broadcast();
+  const card = $$('#slides .card')[live.idx]; if (card && selectedItem() && selectedItem().id === it.id) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+function refreshLive() {
+  if (!live) return;
+  const it = live.item.id && svc().items.find(i => i.id === live.item.id) || live.item;
+  const slides = buildSlides(it);
+  slides.forEach((s, i) => { if (s.kind === 'countdown') s.cdEnd = (live.slides[i] && live.slides[i].cdEnd) || Date.now() + s.minutes * 60000; });
+  live = { item: it, slides, idx: Math.min(live.idx, Math.max(0, slides.length - 1)) };
+  broadcast();
+}
+function next() {
+  if (!live) { const it = selectedItem() || svc().items[0]; if (it) { if (!selectedItem()) select(it); goLive(it, 0); } return; }
+  if (UI.black || UI.logo || UI.clear) { UI.black = UI.logo = UI.clear = false; broadcast(); return; }
+  if (live.idx < live.slides.length - 1) { live.idx++; broadcast(); scrollLive(); return; }
+  const items = svc().items, pi = planIndexOf(live.item);
+  if (pi >= 0 && pi < items.length - 1) { select(items[pi + 1]); goLive(items[pi + 1], 0); }
+}
+function prev() {
+  if (!live) return;
+  if (live.idx > 0) { live.idx--; broadcast(); scrollLive(); return; }
+  const items = svc().items, pi = planIndexOf(live.item);
+  if (pi > 0) { const it = items[pi - 1]; select(it); goLive(it, buildSlides(it).length - 1); }
+}
+function scrollLive() { const c = $$('#slides .card')[live.idx]; if (c && c.classList.contains('live')) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+function toggleFlag(f) { const v = !UI[f]; UI.black = UI.clear = UI.logo = false; UI[f] = v; broadcast(); }
+
+/* ---------------- Pantallas en miniatura (escalado) ---------------- */
+const ro = new ResizeObserver(es => es.forEach(e => { const st = e.target.firstElementChild; if (st) st.style.transform = `scale(${e.contentRect.width / W})`; }));
+function makeScreen(parent) { const sc = mk('div', 'screen'); const st = mk('div', 'stage'); sc.append(st); parent.append(sc); st.style.transform = `scale(${(sc.clientWidth || 200) / W})`; ro.observe(sc); return st; }
+function scaleScreens() { $$('.screen').forEach(sc => { const st = sc.firstElementChild; if (st && sc.clientWidth) st.style.transform = `scale(${sc.clientWidth / W})`; }); }
+
+/* ---------------- Modales ---------------- */
+function modal(title, body, buttons = [], opts = {}) {
+  const bg = mk('div', 'modal-bg'); const m = mk('div', 'modal' + (opts.wide ? ' wide' : ''));
+  m.innerHTML = `<h3>${esc(title)}<button class="ghost x">✕</button></h3><div class="mb"></div><div class="mf"></div>`;
+  const mb = $('.mb', m); if (typeof body === 'string') mb.innerHTML = body; else mb.append(body);
+  const close = () => { bg.remove(); opts.onClose && opts.onClose(); };
+  $('.x', m).onclick = close;
+  bg.addEventListener('mousedown', e => { if (e.target === bg) bg.dataset.down = 1; });
+  bg.addEventListener('mouseup', e => { if (e.target === bg && bg.dataset.down) close(); bg.dataset.down = ''; });
+  if (!buttons.length) $('.mf', m).remove();
+  buttons.forEach(b => { const btn = mk('button', b.cls || '', b.label); btn.onclick = () => { const r = b.fn ? b.fn(m) : true; if (r !== false) close(); }; $('.mf', m).append(btn); });
+  bg.append(m); $('#modalRoot').append(bg);
+  const f = $('input,textarea,select', mb); if (f && !opts.noFocus) setTimeout(() => f.focus(), 30);
+  m.close = close; return m;
+}
+const themeOptions = (sel, blank = 'Predeterminado') => `<option value="">${blank}</option>` + S.themes.map(t => `<option value="${t.id}" ${t.id === sel ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
+
+/* =====================================================================
+   PESTAÑA SERVICIO
+   ===================================================================== */
+function renderSvcTab() {
+  const p = $('#tab-svc'); const s = svc();
+  p.innerHTML = `
+    <div class="row"><select id="svcSel" class="grow">${S.services.map(x => `<option value="${x.id}" ${x.id === s.id ? 'selected' : ''}>${esc(x.date)} — ${esc(x.name)}</option>`).join('')}</select>
+    <button id="svcNew" title="Nuevo servicio">＋</button><button id="svcMenu" title="Más opciones">⋯</button></div>
+    <div class="row"><input id="svcName" value="${esc(s.name)}" placeholder="Nombre del servicio"><input id="svcDate" type="date" value="${esc(s.date)}" style="width:150px"></div>
+    <div class="sec-h">Orden del servicio <span class="mut" style="font-weight:400;text-transform:none;letter-spacing:0">(arrastre para reordenar · doble clic = en vivo)</span></div>
+    <div class="list" id="planList"></div>
+    <div class="sec-h">Agregar</div>
+    <div class="addgrid">
+      <button data-add="song"><span>🎵</span>Canción</button><button data-add="scripture"><span>📖</span>Biblia</button><button data-add="anuncio"><span>📢</span>Anuncio</button>
+      <button data-add="text"><span>📝</span>Texto</button><button data-add="media"><span>🖼</span>Imagen/Video</button><button data-add="countdown"><span>⏱</span>Cuenta reg.</button>
+      <button data-add="logo"><span>✦</span>Logo</button><button data-add="blank"><span>⬛</span>Negro</button><button data-add="sermon"><span>🎙</span>Sermón</button>
+    </div>`;
+  $('#svcSel').onchange = e => { S.curService = e.target.value; UI.sel = null; save(); renderSvcTab(); renderCenter(); broadcast(); };
+  $('#svcNew').onclick = () => { newService(); UI.sel = null; save(); renderSvcTab(); renderCenter(); toast('Servicio nuevo creado'); };
+  $('#svcName').oninput = e => { s.name = e.target.value; save(); $('#svcSel').selectedOptions[0].textContent = `${s.date} — ${s.name}`; };
+  $('#svcDate').onchange = e => { s.date = e.target.value; save(); renderSvcTab(); };
+  $('#svcMenu').onclick = svcMenu;
+  $$('[data-add]', p).forEach(b => b.onclick = () => addItem(b.dataset.add));
+  renderPlan();
+}
+function renderPlan() {
+  const L = $('#planList'); if (!L) return; const s = svc(); L.innerHTML = '';
+  if (!s.items.length) L.innerHTML = '<div class="mut small" style="padding:14px;text-align:center;border:1px dashed var(--line);border-radius:8px">El servicio está vacío.<br>Use los botones de abajo para agregar canciones, pasajes, anuncios…</div>';
+  s.items.forEach((it, i) => {
+    const [ic, col] = ICONS[it.type] || ['•', '#333'];
+    const li = mk('div', 'li', `<div class="ic" style="background:${col}">${ic}</div><div class="tt"><b>${i + 1}. ${esc(itemTitle(it))}</b><small>${esc(itemSub(it))}</small></div><button class="ghost sm x" title="Quitar">✕</button>`);
+    li.dataset.id = it.id; li.draggable = true;
+    if (UI.sel && UI.sel.src === 'plan' && UI.sel.id === it.id) li.classList.add('sel');
+    if (live && live.item.id === it.id) li.classList.add('live');
+    li.onclick = e => { if (e.target.closest('.x')) return; select(it); };
+    li.ondblclick = () => { select(it); goLive(it, 0); };
+    $('.x', li).onclick = () => { s.items.splice(i, 1); if (UI.sel && UI.sel.id === it.id) UI.sel = null; save(); renderPlan(); renderCenter(); };
+    li.ondragstart = e => { e.dataTransfer.setData('text/plain', String(i)); e.dataTransfer.effectAllowed = 'move'; };
+    li.ondragover = e => { e.preventDefault(); li.classList.add('drag-over'); };
+    li.ondragleave = () => li.classList.remove('drag-over');
+    li.ondrop = e => { e.preventDefault(); li.classList.remove('drag-over'); const from = +e.dataTransfer.getData('text/plain'); if (isNaN(from) || from === i) return; const [m] = s.items.splice(from, 1); s.items.splice(from < i ? i - 1 : i, 0, m); save(); renderPlan(); broadcast(); };
+    L.append(li);
+  });
+  // soltar al final
+  const end = mk('div'); end.style.height = '18px';
+  end.ondragover = e => e.preventDefault();
+  end.ondrop = e => { const from = +e.dataTransfer.getData('text/plain'); if (isNaN(from)) return; const [m] = s.items.splice(from, 1); s.items.push(m); save(); renderPlan(); broadcast(); };
+  L.append(end);
+}
+function svcMenu() {
+  const s = svc();
+  const m = modal('Opciones del servicio', `<div class="list">
+    <button data-a="dup">📄 Duplicar este servicio (plantilla para el próximo domingo)</button>
+    <button data-a="print">🖨 Imprimir orden del servicio</button>
+    <button data-a="exp">⬇ Exportar este servicio (.json)</button>
+    <button data-a="del" class="red">🗑 Eliminar este servicio</button></div>`);
+  $$('[data-a]', m).forEach(b => b.onclick = () => {
+    const a = b.dataset.a; m.close();
+    if (a === 'dup') { const c = clone(s); c.id = uid(); c.name += ' (copia)'; c.items.forEach(i => i.id = uid()); S.services.unshift(c); S.curService = c.id; UI.sel = null; save(); renderSvcTab(); renderCenter(); toast('Servicio duplicado'); }
+    if (a === 'del') { if (S.services.length === 1) { toast('Debe existir al menos un servicio'); return; } if (!confirm('¿Eliminar el servicio "' + s.name + '"? Esta acción no se puede deshacer.')) return; S.services = S.services.filter(x => x.id !== s.id); S.curService = S.services[0].id; UI.sel = null; save(); renderSvcTab(); renderCenter(); }
+    if (a === 'exp') download(`servicio-${s.date}.json`, JSON.stringify({ proclamaService: s, songs: S.songs.filter(x => s.items.some(i => i.songId === x.id)) }, null, 1));
+    if (a === 'print') printService(s);
+  });
+}
+function printService(s) {
+  const w = window.open('', '_blank'); if (!w) { toast('El navegador bloqueó la ventana emergente'); return; }
+  w.document.write(`<html><head><title>${esc(s.name)}</title><style>body{font:14px system-ui;padding:30px;color:#111}h1{margin:0}li{margin:8px 0}pre{white-space:pre-wrap;font:12px system-ui;color:#444;margin:4px 0 0 0}</style></head><body><h1>${esc(s.name)}</h1><p>${esc(s.date)} · ${esc(S.settings.churchName)}</p><ol>${s.items.map(it => `<li><b>${esc(itemTitle(it))}</b> <span style="color:#777">(${esc(itemSub(it))})</span>${it.type === 'song' ? `<pre>${esc(buildSlides(it).map(x => x.label).join(' → '))}</pre>` : ''}</li>`).join('')}</ol><script>print()<\/script></body></html>`);
+  w.document.close();
+}
+function addToService(it, goSelect = true) {
+  it.id = uid(); svc().items.push(it); save();
+  if (UI.tab !== 'svc') toast('Agregado al servicio: ' + itemTitle(it));
+  if (goSelect) select(it); else renderPlan();
+  return it;
+}
+function addItem(kind) {
+  if (kind === 'song') return pickSong();
+  if (kind === 'scripture') { switchTab('bible'); setTimeout(() => $('#bRef') && $('#bRef').focus(), 50); return; }
+  if (kind === 'anuncio') return editText({ type: 'text', sub: 'anuncio', title: 'Anuncios', content: '# Bienvenidos\nNos alegra tenerte con nosotros\n---\n# Reunión de oración\nMiércoles 19:00\n---\n# Ofrenda\n"Dios ama al dador alegre"' }, true);
+  if (kind === 'text') return editText({ type: 'text', title: 'Texto', content: '' }, true);
+  if (kind === 'sermon') return editText({ type: 'text', sub: 'sermon', title: 'Sermón', content: '# Título del mensaje\nPredicador\n---\n# Punto 1\n...\n---\n# Punto 2\n...' }, true);
+  if (kind === 'media') return pickMedia(m => addToService({ type: 'media', mediaId: m.id, loop: true, mute: false, fit: 'cover' }));
+  if (kind === 'countdown') return editCountdown({ type: 'countdown', title: 'El servicio comienza en', minutes: 5 }, true);
+  if (kind === 'logo') return addToService({ type: 'logo' });
+  if (kind === 'blank') return addToService({ type: 'blank' });
+}
+function pickSong() {
+  const body = mk('div'); body.innerHTML = `<input id="psq" placeholder="Buscar por título, autor o letra…"><div class="list" id="psl" style="margin-top:8px;max-height:52vh;overflow:auto"></div>`;
+  const m = modal('Agregar canción al servicio', body, [{ label: '＋ Nueva canción', fn: () => { editSong(null, true); } }]);
+  const draw = () => {
+    const q = norm($('#psq', m).value);
+    const L = $('#psl', m); L.innerHTML = '';
+    S.songs.filter(s => !q || norm(s.title + ' ' + s.author + ' ' + s.lyrics).includes(q)).sort((a, b) => a.title.localeCompare(b.title)).forEach(s => {
+      const li = mk('div', 'li', `<div class="ic">🎵</div><div class="tt"><b>${esc(s.title)}</b><small>${esc(s.author || '')}</small></div>`);
+      li.onclick = () => { m.close(); addToService({ type: 'song', songId: s.id }); }; L.append(li);
+    });
+    if (!L.children.length) L.innerHTML = '<div class="mut">Sin resultados</div>';
+  };
+  $('#psq', m).oninput = draw; draw();
+}
+
+/* ---------------- Editores de elementos ---------------- */
+function editItem(it) {
+  if (!it) return;
+  if (it.type === 'song') { const s = S.songs.find(x => x.id === it.songId); return s ? editSongItem(it, s) : null; }
+  if (it.type === 'text') return editText(it);
+  if (it.type === 'scripture') return editScripture(it);
+  if (it.type === 'countdown') return editCountdown(it);
+  if (it.type === 'media') return editMediaItem(it);
+  if (it.type === 'logo' || it.type === 'blank') return modal('Logo / Negro', '<p class="mut">Configure el logo y el nombre de la iglesia en ⚙ Ajustes.</p>', [{ label: 'Abrir ajustes', cls: 'pri', fn: openSettings }]);
+}
+function afterEdit(it, isNew) {
+  if (isNew) addToService(it); else { save(); renderPlan(); renderCenter(); refreshLive(); }
+}
+function editSongItem(it, song) {
+  const secs = parseSections(song.lyrics);
+  const m = modal('Canción en este servicio', `
+    <p class="mut small">Estos cambios aplican solo a este servicio. Para cambiar la letra use “Editar letra”.</p>
+    <label>Orden de secciones (arreglo) para este servicio</label><input id="ea" value="${esc(it.arrangement || '')}" placeholder="${esc(song.arrangement || 'Orden original')}">
+    <div class="chips">${secs.map(s => `<span class="chip" style="background:${sectionColor(s.name)}" title="${esc(s.name)}">${sectionCode(s.name)} · ${esc(s.name)}</span>`).join('')}</div>
+    <label>Tema visual</label><select id="et">${themeOptions(it.themeId, 'Predeterminado / de la canción')}</select>`,
+    [{ label: '✎ Editar letra', fn: () => editSong(song) }, { label: 'Cancelar' }, { label: 'Guardar', cls: 'pri', fn: mm => { it.arrangement = $('#ea', mm).value.trim(); it.themeId = $('#et', mm).value; afterEdit(it); } }]);
+}
+function editText(it, isNew) {
+  const m = modal(it.sub === 'anuncio' ? 'Anuncios' : it.sub === 'sermon' ? 'Sermón / bosquejo' : 'Diapositivas de texto', `
+    <div class="split"><div>
+    <label>Título del elemento</label><input id="tt" value="${esc(it.title || '')}">
+    <label>Contenido — separe diapositivas con una línea <b>---</b> · una línea que empieza con <b>#</b> es el título de la diapositiva</label>
+    <textarea id="tc" rows="16">${esc(it.content || '')}</textarea>
+    <label>Tema visual</label><select id="tth">${themeOptions(it.themeId)}</select></div>
+    <div><label>Vista previa</label><div id="tprev" style="display:grid;gap:8px;max-height:60vh;overflow:auto"></div></div></div>`,
+    [{ label: 'Cancelar' }, { label: isNew ? 'Agregar al servicio' : 'Guardar', cls: 'pri', fn: mm => { it.title = $('#tt', mm).value.trim(); it.content = $('#tc', mm).value; it.themeId = $('#tth', mm).value; afterEdit(it, isNew); } }], { wide: true });
+  const draw = () => { const tmp = { ...it, content: $('#tc', m).value, themeId: $('#tth', m).value }; const P = $('#tprev', m); P.innerHTML = ''; buildSlides(tmp).forEach(s => renderStage(makeScreen(P), payloadFor(tmp, s), { thumb: true })); };
+  $('#tc', m).oninput = debounce(draw, 250); $('#tth', m).onchange = draw; setTimeout(draw, 20);
+}
+function editCountdown(it, isNew) {
+  modal('Cuenta regresiva', `
+    <label>Texto superior</label><input id="ct" value="${esc(it.title || '')}">
+    <div class="g2"><div><label>Duración (minutos)</label><input id="cm" type="number" min="0.5" step="0.5" value="${it.minutes || 5}"></div>
+    <div><label>…o hasta una hora exacta (opcional)</label><input id="cu" type="time" value="${esc(it.until || '')}"></div></div>
+    <label>Tema visual</label><select id="cth">${themeOptions(it.themeId)}</select>
+    <p class="mut small">Si indica una hora, la cuenta regresiva termina a esa hora (ej. 10:00). La cuenta inicia al ponerla en vivo.</p>`,
+    [{ label: 'Cancelar' }, { label: isNew ? 'Agregar al servicio' : 'Guardar', cls: 'pri', fn: mm => { it.title = $('#ct', mm).value; it.minutes = +$('#cm', mm).value || 5; it.until = $('#cu', mm).value; it.themeId = $('#cth', mm).value; afterEdit(it, isNew); } }]);
+}
+function editMediaItem(it) {
+  const m = mediaById(it.mediaId);
+  modal('Imagen / Video', `<p><b>${esc(m ? m.name : '(no encontrado)')}</b></p>
+    <label>Ajuste</label><select id="mf"><option value="cover" ${it.fit !== 'contain' ? 'selected' : ''}>Llenar pantalla (recortar)</option><option value="contain" ${it.fit === 'contain' ? 'selected' : ''}>Mostrar completo (bandas negras)</option></select>
+    ${m && m.type === 'video' ? `<label class="chk"><input type="checkbox" id="ml" ${it.loop !== false ? 'checked' : ''}> Repetir en bucle</label><label class="chk"><input type="checkbox" id="mm" ${it.mute ? 'checked' : ''}> Silenciar audio</label>` : ''}`,
+    [{ label: 'Cancelar' }, { label: 'Guardar', cls: 'pri', fn: mm => { it.fit = $('#mf', mm).value; if ($('#ml', mm)) { it.loop = $('#ml', mm).checked; it.mute = $('#mm', mm).checked; } afterEdit(it); } }]);
+}
+function editScripture(it) {
+  modal('Pasaje bíblico', `
+    <div class="g2"><div><label>Referencia</label><input id="sr" value="${esc(it.ref)}"></div><div><label>Versión</label><input id="sv" value="${esc(it.version || '')}"></div></div>
+    <div class="g2"><div><label>Versículos por diapositiva</label><input id="sp" type="number" min="1" max="10" value="${it.perSlide || S.settings.versesPerSlide}"></div>
+    <div><label>Tema visual</label><select id="sth">${themeOptions(it.themeId, 'Predeterminado de Escritura')}</select></div></div>
+    <label class="chk"><input type="checkbox" id="sn" ${(it.nums ?? S.settings.verseNums) ? 'checked' : ''}> Mostrar números de versículo</label>
+    <label>Texto (un versículo por línea; puede iniciar con el número)</label>
+    <textarea id="st" rows="10">${esc((it.verses || []).map(v => v.n + ' ' + v.text).join('\n'))}</textarea>`,
+    [{ label: 'Cancelar' }, { label: 'Guardar', cls: 'pri', fn: mm => {
+      it.ref = $('#sr', mm).value.trim(); it.version = $('#sv', mm).value.trim(); it.perSlide = +$('#sp', mm).value || 2; it.themeId = $('#sth', mm).value; it.nums = $('#sn', mm).checked;
+      it.verses = parseManualVerses($('#st', mm).value); afterEdit(it);
+    } }]);
+}
+function parseManualVerses(t) {
+  let n = 0;
+  return String(t).split(/\n+/).map(l => l.trim()).filter(Boolean).map(l => { const m = l.match(/^(\d+)[\s.:)-]+(.*)$/); if (m) { n = +m[1]; return { n, text: m[2] }; } n++; return { n, text: l }; });
+}
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+
+/* =====================================================================
+   PESTAÑA CANCIONES
+   ===================================================================== */
+function renderSongsTab() {
+  const p = $('#tab-songs');
+  p.innerHTML = `<div class="row"><input id="sq" placeholder="🔍 Buscar título, autor o letra…" value="${esc(UI.songQ)}"><button id="sNew" class="pri" title="Nueva canción">＋</button></div>
+    <div class="row"><button id="sImp" class="grow sm">⬆ Importar .txt</button><button id="sPaste" class="grow sm">📋 Pegar varias</button></div>
+    <input type="file" id="sFile" accept=".txt,.text" multiple class="hidden">
+    <div class="mut small" id="sCount"></div><div class="list" id="songList"></div>`;
+  $('#sq').oninput = e => { UI.songQ = e.target.value; drawSongList(); };
+  $('#sNew').onclick = () => editSong(null);
+  $('#sImp').onclick = () => $('#sFile').click();
+  $('#sFile').onchange = async e => {
+    let n = 0;
+    for (const f of e.target.files) { const t = await f.text(); S.songs.push(songFromText(t, f.name.replace(/\.[^.]+$/, ''))); n++; }
+    save(); drawSongList(); toast(n + ' canción(es) importada(s)'); e.target.value = '';
+  };
+  $('#sPaste').onclick = pasteSongs;
+  drawSongList();
+}
+function songFromText(t, fallback) {
+  t = t.replace(/^﻿/, '').replace(/\r/g, '');
+  const lines = t.split('\n'); let title = fallback || 'Sin título', author = '';
+  const mt = t.match(/^\s*(?:t[ií]tulo|title)\s*:\s*(.+)$/im); if (mt) title = mt[1].trim();
+  const ma = t.match(/^\s*(?:autor|author)\s*:\s*(.+)$/im); if (ma) author = ma[1].trim();
+  let body = lines.filter(l => !/^\s*(t[ií]tulo|title|autor|author)\s*:/i.test(l)).join('\n').trim();
+  if (!fallback && !mt) { const first = body.split('\n')[0]; if (first && !/^\[/.test(first)) { title = first.trim(); body = body.split('\n').slice(1).join('\n').trim(); } }
+  return { id: uid(), title, author, ccli: '', arrangement: '', lyrics: body };
+}
+function pasteSongs() {
+  modal('Pegar varias canciones', `<p class="mut small">Pegue una o varias canciones. Separe cada canción con una línea <b>===</b>. La primera línea de cada una es el título. Use [Verso 1], [Coro], [Puente]… para marcar secciones.</p><textarea id="pp" rows="16" placeholder="Mi canción\n[Verso 1]\n...\n[Coro]\n...\n===\nOtra canción\n..."></textarea>`,
+    [{ label: 'Cancelar' }, { label: 'Importar', cls: 'pri', fn: m => { const parts = $('#pp', m).value.split(/^\s*===\s*$/m).map(x => x.trim()).filter(Boolean); parts.forEach(p => S.songs.push(songFromText(p))); save(); renderSongsTab(); toast(parts.length + ' canción(es) importada(s)'); } }]);
+}
+function drawSongList() {
+  const L = $('#songList'); if (!L) return; L.innerHTML = '';
+  const q = norm(UI.songQ);
+  const list = S.songs.filter(s => !q || norm(s.title + ' ' + s.author + ' ' + s.lyrics).includes(q)).sort((a, b) => a.title.localeCompare(b.title));
+  $('#sCount').textContent = `${list.length} de ${S.songs.length} canciones`;
+  list.forEach(s => {
+    const li = mk('div', 'li', `<div class="ic">🎵</div><div class="tt"><b>${esc(s.title)}</b><small>${esc(s.author || '—')} · ${parseSections(s.lyrics).map(x => sectionCode(x.name)).join(' ')}</small></div><button class="ghost sm" data-a="add" title="Agregar al servicio">＋</button><button class="ghost sm" data-a="ed" title="Editar">✎</button>`);
+    if (UI.sel && UI.sel.src === 'temp' && UI.sel.item.songId === s.id) li.classList.add('sel');
+    li.onclick = e => { const a = e.target.closest('[data-a]'); if (a && a.dataset.a === 'add') { addToService({ type: 'song', songId: s.id }, false); return; } if (a) { editSong(s); return; } select({ id: 'tmp-' + s.id, type: 'song', songId: s.id }, 'temp'); drawSongList(); };
+    li.ondblclick = () => { const it = { id: 'tmp-' + s.id, type: 'song', songId: s.id }; select(it, 'temp'); goLive(it); };
+    L.append(li);
+  });
+  if (!list.length) L.innerHTML = '<div class="mut small" style="padding:10px">Sin canciones. Cree una con ＋ o importe archivos .txt.</div>';
+}
+function editSong(song, addAfter) {
+  const isNew = !song; song = song ? song : { id: uid(), title: '', author: '', ccli: '', arrangement: '', lyrics: '[Verso 1]\n\n[Coro]\n', themeId: '' };
+  const m = modal(isNew ? 'Nueva canción' : 'Editar canción', `
+    <div class="split"><div>
+      <div class="g2"><div><label>Título *</label><input id="es_t" value="${esc(song.title)}"></div><div><label>Autor</label><input id="es_a" value="${esc(song.author)}"></div></div>
+      <div class="g2"><div><label>CCLI / derechos</label><input id="es_c" value="${esc(song.ccli)}"></div><div><label>Tema visual</label><select id="es_th">${themeOptions(song.themeId)}</select></div></div>
+      <label>Letra — marque secciones con [Verso 1], [Pre-coro], [Coro], [Puente], [Final]… Una línea en blanco crea una nueva diapositiva.</label>
+      <textarea id="es_l" rows="18">${esc(song.lyrics)}</textarea>
+      <label>Orden de presentación (arreglo) — ej: <b>V1 C V2 C P C C</b> · vacío = orden escrito</label><input id="es_r" value="${esc(song.arrangement)}">
+      <div class="chips" id="es_chips"></div>
+    </div><div><label>Vista previa de diapositivas</label><div id="es_prev" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:66vh;overflow:auto;align-content:start"></div></div></div>`,
+    [...(!isNew ? [{ label: '🗑 Eliminar', cls: 'red', fn: () => { if (!confirm('¿Eliminar "' + song.title + '" de la biblioteca?')) return false; S.songs = S.songs.filter(x => x.id !== song.id); save(); renderSongsTab(); renderPlan(); renderCenter(); } }] : []),
+    { label: 'Cancelar' },
+    { label: 'Guardar', cls: 'pri', fn: mm => {
+      const t = $('#es_t', mm).value.trim(); if (!t) { toast('Escriba el título'); return false; }
+      Object.assign(song, { title: t, author: $('#es_a', mm).value.trim(), ccli: $('#es_c', mm).value.trim(), lyrics: $('#es_l', mm).value, arrangement: $('#es_r', mm).value.trim(), themeId: $('#es_th', mm).value });
+      if (isNew) S.songs.push(song);
+      save(); if ($('#songList')) drawSongList(); renderPlan(); renderCenter(); refreshLive();
+      if (addAfter) addToService({ type: 'song', songId: song.id });
+      toast('Canción guardada');
+    } }], { wide: true });
+  const draw = () => {
+    const tmp = { ...song, lyrics: $('#es_l', m).value, arrangement: $('#es_r', m).value, themeId: $('#es_th', m).value };
+    $('#es_chips', m).innerHTML = parseSections(tmp.lyrics).map(s => `<span class="chip" style="background:${sectionColor(s.name)}">${sectionCode(s.name)} · ${esc(s.name)}</span>`).join('');
+    const P = $('#es_prev', m); P.innerHTML = '';
+    const th = fullTheme(tmp.themeId ? themeById(tmp.themeId) : themeById(S.settings.defaultThemeId));
+    songSlides(tmp, tmp.arrangement).forEach(s => { const w = mk('div'); P.append(w); renderStage(makeScreen(w), { slide: s, theme: th }, { thumb: true }); w.append(mk('div', 'small mut', esc(s.label))); });
+  };
+  const d = debounce(draw, 300);
+  $('#es_l', m).oninput = d; $('#es_r', m).oninput = d; $('#es_th', m).onchange = draw; setTimeout(draw, 20);
+}
+
+/* =====================================================================
+   PESTAÑA BIBLIA
+   ===================================================================== */
+function normalizeBible(j, name) {
+  let arr = Array.isArray(j) ? j : (j.books || j.Books || j.libros || j.data);
+  if (!Array.isArray(arr)) throw new Error('Formato no reconocido');
+  const books = arr.map(b => {
+    let ch = b.chapters || b.Chapters || b.capitulos || b;
+    if (!Array.isArray(ch)) throw new Error('Libro sin capítulos');
+    return ch.map(c => { let v = Array.isArray(c) ? c : (c.verses || c.Verses || c.versiculos || []); return v.map(x => typeof x === 'string' ? x : (x.text || x.Text || x.texto || '')).map(s => String(s).replace(/\s+/g, ' ').trim()); });
+  });
+  if (books.length < 27) throw new Error('Se esperaban 66 libros (o al menos 27)');
+  const off = books.length === 27 ? 39 : 0; // solo Nuevo Testamento
+  const full = []; books.forEach((b, i) => full[i + off] = b);
+  return { name: name || j.name || j.version || 'Biblia', books: full };
+}
+function findBook(q) {
+  const k = norm(q).replace(/[\s.]/g, '');
+  if (!k) return -1;
+  let i = BOOKS.findIndex(([n, a]) => norm(n).replace(/\s/g, '') === k || a.split(' ').some(x => norm(x) === k));
+  if (i < 0) i = BOOKS.findIndex(([n]) => norm(n).replace(/\s/g, '').startsWith(k));
+  return i;
+}
+function parseRef(s) {
+  const m = String(s).trim().match(/^([1-3]?\s*[A-Za-zÁÉÍÓÚáéíóúÑñü.\s]+?)\s*(\d+)(?:\s*[:.,]\s*(\d+)(?:\s*[-–]\s*(\d+))?)?\s*$/);
+  if (!m) return null;
+  const b = findBook(m[1]); if (b < 0) return null;
+  return { book: b, chapter: +m[2], from: m[3] ? +m[3] : 1, to: m[4] ? +m[4] : (m[3] ? +m[3] : 999), whole: !m[3] };
+}
+function lookup(r) {
+  if (!BIBLE || !r) return null;
+  const ch = BIBLE.books[r.book] && BIBLE.books[r.book][r.chapter - 1]; if (!ch) return null;
+  const to = Math.min(r.to, ch.length); const verses = [];
+  for (let v = r.from; v <= to; v++) if (ch[v - 1]) verses.push({ n: v, text: ch[v - 1] });
+  if (!verses.length) return null;
+  const bn = BOOKS[r.book][0];
+  return { type: 'scripture', bookName: bn, book: r.book, chapter: r.chapter, ref: `${bn} ${r.chapter}${r.whole ? '' : ':' + verses[0].n + (verses.length > 1 ? '-' + verses[verses.length - 1].n : '')}`, version: S.settings.bibleName || BIBLE.name, verses };
+}
+function renderBibleTab() {
+  const p = $('#tab-bible');
+  if (!BIBLE) {
+    p.innerHTML = `<div class="box"><b>📖 Cargar una Biblia</b><p class="small mut">Para buscar pasajes por referencia cargue una versión bíblica. Se guarda en este navegador y luego funciona sin internet.</p>
+      <button id="bDl" class="pri" style="width:100%">⬇ Descargar Reina-Valera (internet)</button>
+      <button id="bImp" style="width:100%;margin-top:6px">⬆ Importar archivo JSON</button><input type="file" id="bFile" accept=".json,application/json" class="hidden">
+      <p class="small mut">Formatos aceptados: arreglo de libros con <code>chapters</code> [[versos]] (repositorio thiagobodruk/bible) o <code>{books:[{chapters:[{verses:[{text}]}]}]}</code>. Use versiones cuya licencia le permita proyectarlas.</p></div>
+      <div class="box"><b>✍ Pasaje manual</b><p class="small mut">Sin Biblia cargada, puede escribir o pegar el texto.</p><button id="bMan" style="width:100%">Escribir pasaje</button></div>`;
+    $('#bDl').onclick = async () => {
+      const b = $('#bDl'); b.disabled = true; b.textContent = 'Descargando… (≈4 MB)';
+      try { const r = await fetch(BIBLE_URL); if (!r.ok) throw new Error('HTTP ' + r.status); const t = (await r.text()).replace(/^﻿/, ''); await setBible(normalizeBible(JSON.parse(t), 'RVR')); toast('Biblia cargada ✓'); }
+      catch (e) { toast('No se pudo descargar (' + e.message + '). Importe un archivo JSON.', 4000); b.disabled = false; b.textContent = '⬇ Descargar Reina-Valera (internet)'; }
+    };
+    $('#bImp').onclick = () => $('#bFile').click();
+    $('#bFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const t = (await f.text()).replace(/^﻿/, ''); await setBible(normalizeBible(JSON.parse(t), f.name.replace(/\.json$/i, '').replace(/^es_/, '').toUpperCase())); toast('Biblia importada ✓'); } catch (er) { toast('Archivo no válido: ' + er.message, 4000); } };
+    $('#bMan').onclick = manualScripture;
+    return;
+  }
+  p.innerHTML = `
+    <div class="row"><input id="bRef" placeholder="Ej: Juan 3:16-18 · Sal 23 · 1 Co 13:4-7"><button id="bGo" class="pri">Buscar</button></div>
+    <div class="g3" style="gap:5px"><select id="bBook">${BOOKS.map((b, i) => `<option value="${i}">${b[0]}</option>`).join('')}</select><select id="bCh"></select><select id="bV"></select></div>
+    <div class="g2" style="gap:0 6px"><div><label style="margin-top:0">Versículos por diap.</label><input id="bPer" type="number" min="1" max="10" value="${S.settings.versesPerSlide}"></div><div><label style="margin-top:0">Versión</label><input id="bVer" value="${esc(S.settings.bibleName || BIBLE.name)}"></div></div>
+    <div id="bRes" class="box hidden"><div class="row"><b id="bResT" class="grow"></b></div><div class="verses" id="bResV"></div>
+      <div class="row" style="margin-top:8px"><button id="bPrevw" class="grow sm">👁 Vista previa</button><button id="bAdd" class="grow sm pri">＋ Al servicio</button><button id="bLive" class="grow sm">🔴 En vivo</button></div></div>
+    <div class="sec-h">Buscar palabras</div>
+    <div class="row"><input id="bWord" placeholder="Ej: amor, fe, pastor…"><button id="bWGo">🔍</button></div>
+    <div id="bWRes" class="list"></div>
+    <div class="row" style="margin-top:auto"><button id="bMan" class="grow sm">✍ Pasaje manual</button><button id="bRm" class="grow sm">Cambiar Biblia</button></div>`;
+  const fillCh = () => { const b = +$('#bBook').value; const n = (BIBLE.books[b] || []).length; $('#bCh').innerHTML = Array.from({ length: n }, (_, i) => `<option>${i + 1}</option>`).join(''); fillV(); };
+  const fillV = () => { const b = +$('#bBook').value, c = +$('#bCh').value; const n = ((BIBLE.books[b] || [])[c - 1] || []).length; $('#bV').innerHTML = `<option value="">Cap. completo</option>` + Array.from({ length: n }, (_, i) => `<option>${i + 1}</option>`).join(''); };
+  $('#bBook').onchange = () => { fillCh(); pickSel(); }; $('#bCh').onchange = () => { fillV(); pickSel(); }; $('#bV').onchange = pickSel;
+  function pickSel() { const b = +$('#bBook').value, c = $('#bCh').value, v = $('#bV').value; $('#bRef').value = `${BOOKS[b][0]} ${c}${v ? ':' + v : ''}`; doSearch(); }
+  fillCh();
+  const doSearch = () => {
+    const r = parseRef($('#bRef').value); const res = r && lookup(r);
+    if (!res) { $('#bRes').classList.add('hidden'); if ($('#bRef').value.trim()) toast('Referencia no encontrada. Ej: Juan 3:16-18'); return; }
+    res.perSlide = +$('#bPer').value || 2; res.version = $('#bVer').value.trim();
+    UI.bibleRes = res;
+    $('#bRes').classList.remove('hidden'); $('#bResT').textContent = res.ref + (res.version ? ' · ' + res.version : '');
+    $('#bResV').innerHTML = res.verses.map(v => `<p><sup>${v.n}</sup>${esc(v.text)}</p>`).join('');
+    select({ ...clone(res), id: 'tmp-bible' }, 'temp');
+  };
+  $('#bGo').onclick = doSearch; $('#bRef').onkeydown = e => { if (e.key === 'Enter') doSearch(); };
+  $('#bPer').onchange = () => { S.settings.versesPerSlide = +$('#bPer').value || 2; save(); if (UI.bibleRes) doSearch(); };
+  $('#bVer').onchange = () => { S.settings.bibleName = $('#bVer').value.trim(); save(); if (UI.bibleRes) doSearch(); };
+  $('#bPrevw').onclick = () => UI.bibleRes && select({ ...clone(UI.bibleRes), id: 'tmp-bible' }, 'temp');
+  $('#bAdd').onclick = () => UI.bibleRes && addToService(clone(UI.bibleRes), false);
+  $('#bLive').onclick = () => { if (!UI.bibleRes) return; const it = { ...clone(UI.bibleRes), id: 'tmp-bible' }; select(it, 'temp'); goLive(it); };
+  const wordSearch = () => {
+    const q = norm($('#bWord').value); const R = $('#bWRes'); R.innerHTML = ''; if (q.length < 3) { toast('Escriba al menos 3 letras'); return; }
+    let n = 0;
+    outer: for (let b = 0; b < BIBLE.books.length; b++) { const bk = BIBLE.books[b]; if (!bk) continue; for (let c = 0; c < bk.length; c++) for (let v = 0; v < bk[c].length; v++) if (norm(bk[c][v]).includes(q)) {
+      const ref = `${BOOKS[b][0]} ${c + 1}:${v + 1}`;
+      const li = mk('div', 'li', `<div class="tt"><b>${ref}</b><small style="white-space:normal">${esc(bk[c][v].slice(0, 140))}</small></div>`);
+      li.onclick = () => { $('#bRef').value = ref; doSearch(); }; R.append(li);
+      if (++n >= 80) break outer;
+    } }
+    if (!n) R.innerHTML = '<div class="mut small">Sin resultados</div>'; else if (n >= 80) R.append(mk('div', 'mut small', 'Mostrando los primeros 80 resultados'));
+  };
+  $('#bWGo').onclick = wordSearch; $('#bWord').onkeydown = e => { if (e.key === 'Enter') wordSearch(); };
+  $('#bMan').onclick = manualScripture;
+  $('#bRm').onclick = async () => { if (!confirm('¿Quitar la Biblia cargada para importar otra?')) return; await DB.del('bible'); BIBLE = null; renderBibleTab(); };
+}
+async function setBible(b) { BIBLE = b; await DB.set('bible', b); if (!S.settings.bibleName) { S.settings.bibleName = b.name; save(); } renderBibleTab(); }
+function manualScripture() {
+  modal('Pasaje manual', `<div class="g2"><div><label>Referencia</label><input id="mr" placeholder="Juan 3:16"></div><div><label>Versión</label><input id="mv" value="${esc(S.settings.bibleName || '')}"></div></div>
+    <label>Texto — un versículo por línea (puede iniciar con su número)</label><textarea id="mt" rows="10" placeholder="16 Porque de tal manera..."></textarea>`,
+    [{ label: 'Cancelar' }, { label: 'Agregar al servicio', cls: 'pri', fn: m => { const vs = parseManualVerses($('#mt', m).value); if (!vs.length) { toast('Escriba el texto'); return false; } addToService({ type: 'scripture', ref: $('#mr', m).value.trim() || 'Escritura', version: $('#mv', m).value.trim(), verses: vs }); } }]);
+}
+
+/* =====================================================================
+   PESTAÑA MEDIOS
+   ===================================================================== */
+function renderMediaTab() {
+  const p = $('#tab-media');
+  p.innerHTML = `<button id="mUp" class="pri">⬆ Subir imágenes o videos</button><input type="file" id="mFile" accept="image/*,video/*" multiple class="hidden">
+    <p class="small mut" style="margin:0">Fondos, anuncios, videos de alabanza y logos. Se guardan en este navegador. Clic en un medio para usarlo.</p>
+    <div class="mgrid" id="mGrid"></div>`;
+  $('#mUp').onclick = () => $('#mFile').click();
+  $('#mFile').onchange = async e => {
+    let n = 0;
+    for (const f of e.target.files) {
+      const type = f.type.startsWith('video') ? 'video' : 'image'; const id = uid();
+      await DB.set('m:' + id, f); S.media.push({ id, name: f.name.replace(/\.[^.]+$/, ''), type, size: f.size }); n++;
+    }
+    save(); renderMediaTab(); toast(n + ' archivo(s) agregados'); e.target.value = '';
+  };
+  const G = $('#mGrid');
+  if (!S.media.length) G.innerHTML = '<div class="mut small" style="grid-column:1/-1;padding:20px;text-align:center;border:1px dashed var(--line);border-radius:8px">Aún no hay medios</div>';
+  S.media.forEach(m => {
+    const d = mk('div', 'mitem', `<small>${esc(m.name)}</small>${m.type === 'video' ? '<span class="badge">▶ video</span>' : ''}${S.settings.logoId === m.id ? '<span class="badge" style="left:4px;right:auto">✦ logo</span>' : ''}`);
+    mediaURL(m.id).then(u => { if (!u) return; const el = m.type === 'video' ? Object.assign(document.createElement('video'), { src: u + '#t=1', muted: true, preload: 'metadata' }) : Object.assign(document.createElement('img'), { src: u }); d.prepend(el); });
+    d.onclick = () => mediaActions(m); G.append(d);
+  });
+}
+function mediaActions(m) {
+  const md = modal(m.name, `<div class="list">
+    <button data-a="add">＋ Agregar al servicio</button><button data-a="live">🔴 Mostrar en vivo ahora</button>
+    <button data-a="bg">🎨 Usar como fondo en un tema nuevo</button>
+    ${m.type === 'image' ? '<button data-a="logo">✦ Usar como logo de la iglesia</button>' : ''}
+    <button data-a="ren">✎ Renombrar</button><button data-a="del" class="red">🗑 Eliminar</button></div>`);
+  $$('[data-a]', md).forEach(b => b.onclick = async () => {
+    const a = b.dataset.a; md.close();
+    if (a === 'add') addToService({ type: 'media', mediaId: m.id, loop: true, mute: false, fit: 'cover' }, false);
+    if (a === 'live') { const it = { id: 'tmp-m-' + m.id, type: 'media', mediaId: m.id, loop: true, fit: 'cover' }; select(it, 'temp'); goLive(it); }
+    if (a === 'bg') { const t = { ...clone(themeById(S.settings.defaultThemeId) || BASE_THEME), id: uid(), name: 'Fondo ' + m.name, bgType: 'media', mediaId: m.id, dim: 0.35 }; S.themes.push(t); save(); switchTab('themes'); editTheme(t); }
+    if (a === 'logo') { S.settings.logoId = m.id; save(); renderMediaTab(); broadcast(); toast('Logo actualizado'); }
+    if (a === 'ren') { const n = prompt('Nuevo nombre', m.name); if (n) { m.name = n.trim(); save(); renderMediaTab(); renderPlan(); } }
+    if (a === 'del') { if (!confirm('¿Eliminar este medio?')) return; await DB.del('m:' + m.id); S.media = S.media.filter(x => x.id !== m.id); if (S.settings.logoId === m.id) S.settings.logoId = ''; save(); renderMediaTab(); renderPlan(); renderCenter(); }
+  });
+}
+function pickMedia(cb) {
+  if (!S.media.length) { switchTab('media'); toast('Primero suba una imagen o video'); return; }
+  const body = mk('div', 'mgrid'); body.style.gridTemplateColumns = 'repeat(3,1fr)';
+  const md = modal('Elegir imagen o video', body);
+  S.media.forEach(m => { const d = mk('div', 'mitem', `<small>${esc(m.name)}</small>`); mediaURL(m.id).then(u => { if (!u) return; d.prepend(m.type === 'video' ? Object.assign(document.createElement('video'), { src: u + '#t=1', muted: true }) : Object.assign(document.createElement('img'), { src: u })); }); d.onclick = () => { md.close(); cb(m); }; body.append(d); });
+}
+
+/* =====================================================================
+   PESTAÑA TEMAS
+   ===================================================================== */
+function renderThemesTab() {
+  const p = $('#tab-themes');
+  p.innerHTML = `<button id="thNew" class="pri">＋ Nuevo tema</button>
+    <div class="row"><label class="small mut" style="margin:0;white-space:nowrap">Tema para Escritura</label><select id="thScr">${themeOptions(S.settings.scriptureThemeId, 'Igual al predeterminado')}</select></div>
+    <div class="list" id="thList"></div>`;
+  $('#thNew').onclick = () => { const t = { ...clone(BASE_THEME), id: uid(), name: 'Tema nuevo' }; S.themes.push(t); save(); switchTab('themes'); editTheme(t); };
+  $('#thScr').onchange = e => { S.settings.scriptureThemeId = e.target.value; save(); refreshLive(); renderCenter(); };
+  const L = $('#thList');
+  S.themes.forEach(t => {
+    const c = mk('div', 'thcard'); L.append(c);
+    const st = makeScreen(c);
+    const info = mk('div', 'grow', `<b>${esc(t.name)}</b> ${S.settings.defaultThemeId === t.id ? '<span class="star" title="Predeterminado">★</span>' : ''}<div class="row" style="margin-top:5px;gap:4px"><button class="sm" data-a="def" title="Predeterminado">★</button><button class="sm" data-a="ed">✎</button><button class="sm" data-a="dup" title="Duplicar">⧉</button><button class="sm" data-a="del" title="Eliminar">🗑</button></div>`);
+    c.append(info);
+    const th = fullTheme(t); if (th.bgType === 'media') { const m = mediaById(th.mediaId); th.mediaType = m ? m.type : 'image'; }
+    renderStage(st, { slide: { kind: 'song', text: 'Santo es el Señor\nDios todopoderoso' }, theme: th }, { thumb: true });
+    info.onclick = e => {
+      const a = e.target.closest('[data-a]'); if (!a) return;
+      if (a.dataset.a === 'def') { S.settings.defaultThemeId = t.id; save(); renderThemesTab(); renderCenter(); refreshLive(); }
+      if (a.dataset.a === 'ed') editTheme(t);
+      if (a.dataset.a === 'dup') { S.themes.push({ ...clone(t), id: uid(), name: t.name + ' (copia)' }); save(); renderThemesTab(); }
+      if (a.dataset.a === 'del') { if (S.themes.length < 2) return toast('Debe quedar al menos un tema'); if (!confirm('¿Eliminar el tema "' + t.name + '"?')) return; S.themes = S.themes.filter(x => x.id !== t.id); if (S.settings.defaultThemeId === t.id) S.settings.defaultThemeId = S.themes[0].id; save(); renderThemesTab(); renderCenter(); refreshLive(); }
+    };
+  });
+}
+function editTheme(t) {
+  const f = fullTheme(t);
+  const m = modal('Editar tema', `
+    <div class="split"><div>
+      <div class="g2"><div><label>Nombre</label><input data-k="name" value="${esc(f.name)}"></div>
+      <div><label>Fuente</label><select data-k="font">${FONTS.map(([v, n]) => `<option value='${v}' ${v === f.font ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
+      <div class="g3"><div><label>Tamaño máx. (px)</label><input data-k="size" type="number" min="30" max="200" value="${f.size}"></div><div><label>Color texto</label><input data-k="color" type="color" value="${f.color}"></div><div><label>Interlineado</label><input data-k="lineH" type="number" step="0.05" min="0.9" max="2" value="${f.lineH}"></div></div>
+      <div class="g3"><div><label>Alineación</label><select data-k="align"><option value="left">Izquierda</option><option value="center">Centro</option><option value="right">Derecha</option></select></div>
+      <div><label>Vertical</label><select data-k="valign"><option value="top">Arriba</option><option value="center">Centro</option><option value="bottom">Abajo</option></select></div>
+      <div><label>Margen (px)</label><input data-k="margin" type="number" min="0" max="400" value="${f.margin}"></div></div>
+      <div class="row" style="flex-wrap:wrap;gap:12px;margin-top:8px"><label class="chk"><input type="checkbox" data-k="bold" ${f.bold ? 'checked' : ''}> Negrita</label><label class="chk"><input type="checkbox" data-k="upper" ${f.upper ? 'checked' : ''}> MAYÚSCULAS</label><label class="chk"><input type="checkbox" data-k="shadow" ${f.shadow ? 'checked' : ''}> Sombra</label><label class="chk"><input type="checkbox" data-k="outline" ${f.outline ? 'checked' : ''}> Contorno</label></div>
+      <div class="g3"><div><label>Color títulos</label><input data-k="titleColor" type="color" value="${f.titleColor}"></div><div><label>Color referencia</label><input data-k="refColor" type="color" value="${f.refColor}"></div><div><label>Escala Escritura</label><input data-k="scriptScale" type="number" step="0.05" min="0.4" max="1.5" value="${f.scriptScale}"></div></div>
+      <div class="sec-h" style="margin-top:12px">Fondo</div>
+      <div class="g3"><div><label>Tipo</label><select data-k="bgType"><option value="color">Color sólido</option><option value="gradient">Degradado</option><option value="media">Imagen / video</option></select></div><div><label>Color 1</label><input data-k="bg1" type="color" value="${f.bg1}"></div><div><label>Color 2</label><input data-k="bg2" type="color" value="${f.bg2}"></div></div>
+      <div class="g3"><div><label>Ángulo degradado</label><input data-k="angle" type="number" min="0" max="360" value="${f.angle}"></div>
+      <div><label>Imagen / video</label><select data-k="mediaId"><option value="">— ninguno —</option>${S.media.map(x => `<option value="${x.id}" ${x.id === f.mediaId ? 'selected' : ''}>${x.type === 'video' ? '▶ ' : ''}${esc(x.name)}</option>`).join('')}</select></div>
+      <div><label>Oscurecer fondo: <span id="dimv">${Math.round(f.dim * 100)}%</span></label><input data-k="dim" type="range" min="0" max="0.85" step="0.05" value="${f.dim}"></div></div>
+    </div><div><label>Vista previa</label><div id="tp1"></div><div id="tp2" style="margin-top:8px"></div><p class="small mut">Los cambios se aplican al guardar. Suba imágenes o videos de fondo en la pestaña Medios.</p></div></div>`,
+    [{ label: 'Cancelar' }, { label: 'Guardar tema', cls: 'pri', fn: mm => { Object.assign(t, read(mm)); save(); renderThemesTab(); renderCenter(); refreshLive(); toast('Tema guardado'); } }], { wide: true, noFocus: true });
+  $('[data-k=align]', m).value = f.align; $('[data-k=valign]', m).value = f.valign; $('[data-k=bgType]', m).value = f.bgType;
+  function read(mm) {
+    const o = {};
+    $$('[data-k]', mm).forEach(i => { const k = i.dataset.k; o[k] = i.type === 'checkbox' ? i.checked : (i.type === 'number' || i.type === 'range') ? +i.value : i.value; });
+    return o;
+  }
+  const s1 = makeScreen($('#tp1', m)), s2 = makeScreen($('#tp2', m));
+  const draw = () => {
+    const th = fullTheme(read(m)); if (th.bgType === 'media') { const md = mediaById(th.mediaId); th.mediaType = md ? md.type : 'image'; }
+    $('#dimv', m).textContent = Math.round(th.dim * 100) + '%';
+    renderStage(s1, { slide: { kind: 'song', text: 'Cada mañana nueva es tu gracia\nComo el sol que vuelve a brillar', foot: 'Canción de ejemplo' }, theme: th }, { thumb: true });
+    renderStage(s2, { slide: { kind: 'scripture', nums: true, verses: [{ n: 16, text: 'Texto bíblico de muestra para ver cómo se presenta un pasaje en este tema.' }], ref: 'Juan 3:16' }, theme: th }, { thumb: true });
+  };
+  $$('[data-k]', m).forEach(i => { i.oninput = draw; i.onchange = draw; }); setTimeout(draw, 30);
+}
+
+/* =====================================================================
+   PANEL CENTRAL
+   ===================================================================== */
+function renderCenter() {
+  const it = selectedItem(); const T = $('#ctitle'), A = $('#cactions'), G = $('#slides');
+  G.style.setProperty('--tw', (S.settings.thumbSize || 220) + 'px');
+  A.innerHTML = ''; G.innerHTML = '';
+  if (!it) {
+    T.innerHTML = `<b>${esc(svc().name)}</b><small>${esc(svc().date)} · ${svc().items.length} elementos</small>`;
+    G.innerHTML = `<div class="empty"><b>Seleccione un elemento del servicio</b>Haga clic en un elemento del orden del servicio para ver sus diapositivas.<br>Clic en una diapositiva = enviarla al proyector. Use <kbd>→</kbd> para avanzar.<br><br><button class="pri" id="eOpen">🖥 Abrir ventana del proyector</button></div>`;
+    $('#eOpen').onclick = openProjector;
+    return;
+  }
+  const temp = UI.sel.src === 'temp';
+  T.innerHTML = `<b>${esc(itemTitle(it))}</b><small>${esc(itemSub(it))}${temp ? ' · <span style="color:var(--warn)">vista previa (no está en el servicio)</span>' : ''}</small>`;
+  const sz = mk('input'); sz.type = 'range'; sz.min = 140; sz.max = 420; sz.value = S.settings.thumbSize || 220; sz.style.width = '90px'; sz.title = 'Tamaño de miniaturas';
+  sz.oninput = () => { S.settings.thumbSize = +sz.value; G.style.setProperty('--tw', sz.value + 'px'); requestAnimationFrame(scaleScreens); save(); };
+  A.append(sz);
+  if (temp) { const b = mk('button', 'pri', '＋ Agregar al servicio'); b.onclick = () => { const c = clone(it); addToService(c); }; A.append(b); }
+  if (!temp || it.type === 'song') { const b = mk('button', '', '✎ Editar'); b.onclick = () => temp ? editSong(S.songs.find(s => s.id === it.songId)) : editItem(it); A.append(b); }
+  const lv = mk('button', '', '🔴 En vivo'); lv.onclick = () => goLive(it, 0); A.append(lv);
+  const slides = buildSlides(it); const p0 = themeFor(it);
+  slides.forEach((s, i) => {
+    const c = mk('div', 'card'); G.append(c);
+    const st = makeScreen(c);
+    renderStage(st, { slide: s, theme: p0, logoId: S.settings.logoId, churchName: S.settings.churchName }, { thumb: true });
+    const col = s.section ? (it.type === 'song' ? sectionColor(s.section) : { Escritura: '#a16207', Anuncio: '#0e7490', Texto: '#475569', Medio: '#7e22ce', Cuenta: '#b91c1c', Logo: '#334155' }[s.section] || '#475569') : '#475569';
+    c.append(mk('div', 'cap', `<span class="tag" style="background:${col}">${esc(s.label || '')}</span><span style="margin-left:auto">${i + 1}</span>`));
+    c.onclick = () => goLive(it, i);
+    if (live && live.item.id === it.id && live.idx === i) c.classList.add('live');
+  });
+}
+
+/* =====================================================================
+   PROYECTOR / ESCENARIO / PANTALLA COMPLETA
+   ===================================================================== */
+let projWin = null;
+function modeURL(m) { const u = new URL(location.href); u.searchParams.set('modo', m); u.hash = ''; return u.toString(); }
+async function openProjector() {
+  let feat = 'width=1280,height=720';
+  try {
+    if ('getScreenDetails' in window) {
+      const d = await window.getScreenDetails(); const ext = d.screens.find(s => s !== d.currentScreen);
+      if (ext) feat = `left=${ext.availLeft},top=${ext.availTop},width=${ext.availWidth},height=${ext.availHeight}`;
+    }
+  } catch (e) { }
+  projWin = window.open(modeURL('proyector'), 'proclama_proyector', feat);
+  if (!projWin) toast('El navegador bloqueó la ventana. Permita ventanas emergentes para este sitio.', 4000);
+  else toast('Arrastre la ventana al proyector y haga doble clic en ella para pantalla completa', 4500);
+}
+function openStage() { const w = window.open(modeURL('escenario'), 'proclama_escenario', 'width=1100,height=650'); if (!w) toast('Permita ventanas emergentes para abrir la pantalla de escenario'); }
+function openFull() {
+  const o = $('#fullOverlay'); o.style.display = 'block'; o.innerHTML = '';
+  const r = mk('div'); o.append(r); fullPV = new ProjectorView(r);
+  const h = mk('div', 'hint', 'Pantalla completa — Esc para salir · flechas para avanzar'); o.append(h); setTimeout(() => h.style.opacity = 0, 3000);
+  o.requestFullscreen?.().catch(() => { });
+  fullPV.show(currentPayload());
+}
+function closeFull() { const o = $('#fullOverlay'); o.style.display = 'none'; o.querySelectorAll('video').forEach(v => v.pause()); o.innerHTML = ''; fullPV = null; if (document.fullscreenElement) document.exitFullscreen?.().catch(() => { }); }
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && fullPV) closeFull(); });
+
+/* =====================================================================
+   AJUSTES, RESPALDO Y AYUDA
+   ===================================================================== */
+function download(name, text, type = 'application/json') { const a = mk('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+const blobToData = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+async function exportBackup(withMedia) {
+  const out = { app: 'proclama', version: 1, date: new Date().toISOString(), data: S };
+  if (withMedia) { out.mediaData = {}; for (const m of S.media) { const b = await DB.get('m:' + m.id); if (b) out.mediaData[m.id] = await blobToData(b); } }
+  download(`proclama-respaldo-${new Date().toISOString().slice(0, 10)}${withMedia ? '-completo' : ''}.json`, JSON.stringify(out));
+}
+async function importBackup(file) {
+  try {
+    const j = JSON.parse((await file.text()).replace(/^﻿/, ''));
+    if (j.proclamaService) { const s = j.proclamaService; s.id = uid(); (j.songs || []).forEach(x => { if (!S.songs.find(y => y.id === x.id)) S.songs.push(x); }); S.services.unshift(s); S.curService = s.id; save(); renderAll(); toast('Servicio importado'); return; }
+    if (j.app !== 'proclama' || !j.data) throw new Error('No es un respaldo de Proclama');
+    if (!confirm('Esto reemplazará canciones, servicios, temas y ajustes actuales. ¿Continuar?')) return;
+    if (j.mediaData) for (const [id, d] of Object.entries(j.mediaData)) { const b = await (await fetch(d)).blob(); await DB.set('m:' + id, b); }
+    S = Object.assign(defaults(), j.data); S.settings = Object.assign(defaults().settings, j.data.settings || {});
+    mediaURLs.clear(); live = null; UI.sel = null; save(); renderAll(); broadcast(); toast('Respaldo restaurado ✓');
+  } catch (e) { toast('No se pudo importar: ' + e.message, 4000); }
+}
+function openSettings() {
+  const st = S.settings;
+  const m = modal('Ajustes', `
+    <div class="sec-h">Iglesia</div>
+    <div class="g2"><div><label>Nombre de la iglesia (se muestra si no hay logo)</label><input id="stName" value="${esc(st.churchName)}"></div>
+    <div><label>Logo</label><select id="stLogo"><option value="">— texto con el nombre —</option>${S.media.filter(x => x.type === 'image').map(x => `<option value="${x.id}" ${x.id === st.logoId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div></div>
+    <div class="sec-h" style="margin-top:14px">Diapositivas</div>
+    <div class="g3"><div><label>Líneas máx. por diapositiva (canciones, 0 = sin límite)</label><input id="stLines" type="number" min="0" max="12" value="${st.linesPerSlide}"></div>
+    <div><label>Versículos por diapositiva</label><input id="stVps" type="number" min="1" max="10" value="${st.versesPerSlide}"></div>
+    <div><label>Transición (ms)</label><input id="stTr" type="number" min="0" max="2000" step="50" value="${st.transition}"></div></div>
+    <label class="chk"><input type="checkbox" id="stCopy" ${st.showCopyright ? 'checked' : ''}> Mostrar título/autor/CCLI en la primera diapositiva de cada canción</label>
+    <label class="chk"><input type="checkbox" id="stNums" ${st.verseNums ? 'checked' : ''}> Mostrar números de versículo</label>
+    <div class="g2"><div><label>Tema predeterminado</label><select id="stTh">${S.themes.map(t => `<option value="${t.id}" ${t.id === st.defaultThemeId ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></div></div>
+    <div class="sec-h" style="margin-top:14px">Copia de seguridad</div>
+    <p class="small mut" style="margin:4px 0">Todo se guarda automáticamente en este navegador. Exporte copias periódicas para no perder información o para pasarla a otra computadora.</p>
+    <div class="row" style="flex-wrap:wrap"><button id="bkA">⬇ Exportar (sin medios)</button><button id="bkB">⬇ Exportar completo (con imágenes/videos)</button><button id="bkI">⬆ Importar respaldo / servicio</button><input type="file" id="bkF" accept=".json" class="hidden"></div>
+    <div class="row" style="margin-top:10px"><button id="bkR" class="red sm">Restablecer todo</button></div>`,
+    [{ label: 'Cancelar' }, { label: 'Guardar', cls: 'pri', fn: mm => {
+      Object.assign(st, { churchName: $('#stName', mm).value.trim() || 'Mi Iglesia', logoId: $('#stLogo', mm).value, linesPerSlide: +$('#stLines', mm).value || 0, versesPerSlide: +$('#stVps', mm).value || 2, transition: +$('#stTr', mm).value, showCopyright: $('#stCopy', mm).checked, verseNums: $('#stNums', mm).checked, defaultThemeId: $('#stTh', mm).value });
+      save(); renderAll(); refreshLive(); broadcast(); toast('Ajustes guardados');
+    } }], { wide: true, noFocus: true });
+  $('#bkA', m).onclick = () => exportBackup(false);
+  $('#bkB', m).onclick = () => exportBackup(true);
+  $('#bkI', m).onclick = () => $('#bkF', m).click();
+  $('#bkF', m).onchange = e => { const f = e.target.files[0]; if (f) { m.close(); importBackup(f); } };
+  $('#bkR', m).onclick = async () => { if (!confirm('¿Borrar TODAS las canciones, servicios, temas y medios de este navegador?')) return; if (!confirm('Confirme nuevamente: esta acción no se puede deshacer.')) return; for (const x of S.media) await DB.del('m:' + x.id); localStorage.removeItem('proclama.v1'); location.reload(); };
+}
+function openHelp() {
+  modal('Ayuda rápida — Proclama', `
+    <div class="g2" style="gap:18px"><div>
+    <div class="sec-h">Flujo de trabajo</div>
+    <ol class="small" style="padding-left:18px;line-height:1.7">
+      <li>Cree el <b>servicio</b> y agregue canciones, pasajes, anuncios, medios y cuentas regresivas.</li>
+      <li>Pulse <b>🖥 Abrir proyector</b>, arrastre la ventana al proyector/TV y haga doble clic para pantalla completa. (Con Chrome y dos pantallas se abre directamente en la segunda.)</li>
+      <li>Clic en un elemento → sus diapositivas aparecen al centro. Clic en una diapositiva = <b>en vivo</b>.</li>
+      <li>Avance con <kbd>→</kbd>, <kbd>Espacio</kbd> o un control remoto de presentaciones. Al terminar un elemento pasa automáticamente al siguiente.</li>
+      <li><b>🎤 Escenario</b> abre una pantalla para músicos/predicador con texto actual, siguiente, reloj y mensajes.</li>
+    </ol>
+    <div class="sec-h">Letras de canciones</div>
+    <pre class="small" style="background:#101216;padding:8px;border-radius:6px;white-space:pre-wrap">[Verso 1]\nPrimera línea\nSegunda línea\n\n(línea en blanco = otra diapositiva)\n\n[Coro]\n...\n[Puente]\n...</pre>
+    <p class="small">Arreglo: <b>V1 C V2 C P C</b> (V=verso, C=coro, PC=pre-coro, P=puente, I=intro, F=final, T=tag).</p>
+    </div><div>
+    <div class="sec-h">Atajos de teclado</div>
+    <table class="small" style="width:100%;line-height:2">
+      <tr><td><kbd>→</kbd> <kbd>↓</kbd> <kbd>Espacio</kbd> <kbd>AvPág</kbd></td><td>Siguiente</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>↑</kbd> <kbd>RePág</kbd></td><td>Anterior</td></tr>
+      <tr><td><kbd>B</kbd> o <kbd>.</kbd></td><td>Pantalla negra</td></tr>
+      <tr><td><kbd>C</kbd></td><td>Ocultar texto (deja el fondo)</td></tr>
+      <tr><td><kbd>L</kbd></td><td>Logo</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Quitar negro/logo/sin texto · salir de pantalla completa</td></tr>
+      <tr><td><kbd>1</kbd>…<kbd>9</kbd></td><td>Ir a la diapositiva N del elemento en vivo</td></tr>
+      <tr><td><kbd>Inicio</kbd> / <kbd>Fin</kbd></td><td>Primera / última diapositiva</td></tr>
+    </table>
+    <div class="sec-h" style="margin-top:12px">Consejos</div>
+    <ul class="small" style="padding-left:18px;line-height:1.6">
+      <li>Duplique el servicio de la semana pasada como plantilla (⋯).</li>
+      <li>Cada elemento puede tener su propio tema (✎ Editar).</li>
+      <li>El texto se ajusta automáticamente al tamaño de la pantalla.</li>
+      <li>Exporte una copia de seguridad desde ⚙ Ajustes con regularidad.</li>
+    </ul></div></div>`, [], { wide: true });
+}
+
+/* ---------------- Teclado ---------------- */
+function handleKey(key, e) {
+  if (key === 'ArrowRight' || key === 'ArrowDown' || key === ' ' || key === 'PageDown' || key === 'Enter') { next(); return true; }
+  if (key === 'ArrowLeft' || key === 'ArrowUp' || key === 'PageUp' || key === 'Backspace') { prev(); return true; }
+  const k = key.length === 1 ? key.toLowerCase() : key;
+  if (k === 'b' || k === '.') { toggleFlag('black'); return true; }
+  if (k === 'c') { toggleFlag('clear'); return true; }
+  if (k === 'l') { toggleFlag('logo'); return true; }
+  if (key === 'Escape') { if (fullPV) { closeFull(); return true; } UI.black = UI.clear = UI.logo = false; broadcast(); return true; }
+  if (key === 'Home' && live) { live.idx = 0; broadcast(); return true; }
+  if (key === 'End' && live) { live.idx = live.slides.length - 1; broadcast(); return true; }
+  if (/^[1-9]$/.test(key) && live) { const i = +key - 1; if (i < live.slides.length) { live.idx = i; broadcast(); } return true; }
+  return false;
+}
+
+/* ---------------- Inicio del modo operador ---------------- */
+function switchTab(t) {
+  UI.tab = t;
+  $$('.tabs button').forEach(b => b.classList.toggle('act', b.dataset.tab === t));
+  $$('#left .pane').forEach(p => p.classList.toggle('hidden', p.id !== 'tab-' + t));
+  ({ svc: renderSvcTab, songs: renderSongsTab, bible: renderBibleTab, media: renderMediaTab, themes: renderThemesTab })[t]();
+}
+function renderAll() { switchTab(UI.tab); renderCenter(); }
+async function bootApp() {
+  $('#app').classList.remove('hidden');
+  load();
+  try { BIBLE = await DB.get('bible') || null; } catch (e) { }
+  livePV = new ProjectorView($('#livePrev'), { muted: true });
+  $$('.tabs button').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+  $('#bNext').onclick = next; $('#bPrev').onclick = prev;
+  $('#bBlack').onclick = () => toggleFlag('black'); $('#bClear').onclick = () => toggleFlag('clear'); $('#bLogo').onclick = () => toggleFlag('logo');
+  $('#msgShow').onclick = () => { UI.msg = $('#msgText').value.trim(); broadcast(); }; $('#msgHide').onclick = () => { UI.msg = ''; broadcast(); };
+  $('#msgText').onkeydown = e => { if (e.key === 'Enter') $('#msgShow').click(); };
+  $('#stMsgShow').onclick = () => { UI.stageMsg = $('#stMsgText').value.trim(); broadcast(); toast('Mensaje enviado al escenario'); }; $('#stMsgHide').onclick = () => { UI.stageMsg = ''; broadcast(); };
+  $('#stMsgText').onkeydown = e => { if (e.key === 'Enter') $('#stMsgShow').click(); };
+  $('#btnProj').onclick = openProjector; $('#btnFull').onclick = openFull; $('#btnStage').onclick = openStage;
+  $('#btnSettings').onclick = openSettings; $('#btnHelp').onclick = openHelp;
+  if (bc) bc.onmessage = e => {
+    const d = e.data || {};
+    if (d.type === 'hello' || d.type === 'alive') { if (d.who === 'proyector') UI.projAlive = Date.now(); else UI.stageAlive = Date.now(); if (d.type === 'hello') broadcast(); }
+    if (d.type === 'bye' && d.who === 'proyector') UI.projAlive = 0;
+    if (d.type === 'key') handleKey(d.key);
+  };
+  setInterval(() => {
+    $('#clock').textContent = new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const ok = Date.now() - UI.projAlive < 5000; const ps = $('#projStatus');
+    ps.textContent = ok ? '● Proyector conectado' : 'Proyector desconectado'; ps.classList.toggle('ok', ok);
+  }, 1000);
+  document.addEventListener('keydown', e => {
+    if ($('#modalRoot').children.length) { if (e.key === 'Escape') { const all = $$('#modalRoot .modal'); all[all.length - 1].close(); } return; }
+    const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (handleKey(e.key, e)) e.preventDefault();
+  });
+  addEventListener('resize', () => requestAnimationFrame(scaleScreens));
+  renderAll(); broadcast();
+  if (!localStorage.getItem('proclama.welcome')) { localStorage.setItem('proclama.welcome', '1'); setTimeout(openHelp, 400); }
+}
+
+if (MODE === 'proyector') bootProjector();
+else if (MODE === 'escenario') bootStage();
+else bootApp();
+</script>
+</body>
+</html>
