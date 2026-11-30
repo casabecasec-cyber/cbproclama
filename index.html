@@ -1068,6 +1068,8 @@ function chapterList(ch) {
 const fillHoles2 = a => Array.from({ length: a.length }, (_, i) => a[i] || []);
 function bookIndexFrom(o, pos, total) {
   const nm = typeof o === 'string' ? o : pick(o, K_BOOK);
+  const code = typeof o === 'object' ? pick(o, ['usfm', 'osis', 'code', 'id']) : null;
+  if (typeof code === 'string' && USFM.includes(code.toUpperCase())) return USFM.indexOf(code.toUpperCase());
   if (total === 66) return pos; if (total === 27) return pos + 39; // lista ordenada estándar: confiar en la posición
   if (typeof nm === 'number' || /^\d+$/.test(String(nm ?? ''))) { const n = +nm; if (n >= 1 && n <= 66) return n - 1; }
   if (typeof nm === 'string') { const i = findBook(nm); if (i >= 0) return i; }
@@ -1088,8 +1090,33 @@ function findRows(j) {
   }
   return null;
 }
+const USFM = 'GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV'.split(' ');
+/* Formato YouVersion / mrk214 (bible-data-es-spa): books[{usfm, human, chapters[{usfm:'JHN.3', items[{type:'verse', verse_numbers:[16], lines:[...]}]}]}] */
+function normalizeUSFM(books, unknown) {
+  const full = [];
+  for (const b of books) {
+    const bi = USFM.indexOf(String(b.usfm || '').toUpperCase());
+    if (bi < 0) { unknown.add(b.human || b.usfm); continue; }
+    const chs = [];
+    for (const c of b.chapters || []) {
+      const cn = +(String(c.usfm || '').split('.')[1]); if (!(cn > 0)) continue; // omite introducciones
+      const vs = [];
+      for (const it of c.items || []) {
+        if (it.type !== 'verse' || !it.verse_numbers || !it.verse_numbers.length) continue;
+        const v = Math.min(...it.verse_numbers); const t = cleanVerse((it.lines || []).join(' ')).replace(/^\d+\s*\(\d+[a-z]?\)\s*/, '');
+        if (!t) continue;
+        vs[v - 1] = vs[v - 1] ? vs[v - 1] + ' ' + t : t;          // un versículo puede venir en varios párrafos
+      }
+      chs[cn - 1] = fillHoles(vs);
+    }
+    full[bi] = fillHoles2(chs);
+  }
+  return full;
+}
 function normalizeBible(j, name) {
-  const full = []; const unknown = new Set();
+  let full = []; const unknown = new Set();
+  const ub = j && Array.isArray(j.books) && j.books[0] && j.books[0].usfm && Array.isArray(j.books[0].chapters) && j.books[0].chapters[0] && Array.isArray(j.books[0].chapters[0].items);
+  if (ub) full = normalizeUSFM(j.books, unknown); else {
   const rows = findRows(j);
   if (rows) {
     rows.forEach(r => {
@@ -1119,6 +1146,7 @@ function normalizeBible(j, name) {
         if (!full[bi] || !full[bi].length) full[bi] = chapterList(ch);
       });
     }
+  }
   }
   const nBooks = full.filter(b => b && b.length).length;
   const nVerses = full.reduce((s, b) => s + (b ? b.reduce((t, c) => t + c.filter(Boolean).length, 0) : 0), 0);
@@ -1160,6 +1188,7 @@ function lookup(r) {
   const ch = P.books[r.book] && P.books[r.book][r.chapter - 1]; if (!ch) return null;
   const to = Math.min(r.to, ch.length); const nums = [];
   for (let v = r.from; v <= to; v++) if (ch[v - 1]) nums.push(v);
+  if (!nums.length) { let v = Math.min(r.from, ch.length); while (v > 1 && !ch[v - 1]) v--; if (ch[v - 1] && r.from - v <= 3) nums.push(v); } // versículos combinados (ej. 4-5)
   if (!nums.length) return null;
   const versions = ids.map(id => {
     const B = BIBLES.get(id); const c = (B && B.books[r.book] && B.books[r.book][r.chapter - 1]) || [];
@@ -1170,16 +1199,38 @@ function lookup(r) {
     version: versions.map(v => v.name).join(' / '), verses: versions[0].verses, versions: multi ? versions : undefined,
     perSlide: multi ? (+S.settings.versesPerSlideMulti || 1) : (+S.settings.versesPerSlide || 2), layout: multi ? (S.settings.parallelLayout || 'cols') : undefined };
 }
+function describeJSON(x, d = 0) {
+  if (x == null) return String(x);
+  if (typeof x === 'string') return JSON.stringify(x.length > 40 ? x.slice(0, 40) + '…' : x);
+  if (typeof x !== 'object') return String(x);
+  if (d > 6) return Array.isArray(x) ? `Array(${x.length})` : '{…}';
+  if (Array.isArray(x)) return `Array(${x.length}) [ ${x.length ? describeJSON(x[0], d + 1) : ''} ]`;
+  const ks = Object.keys(x); let deep = 0;
+  return '{ ' + ks.slice(0, 12).map(k => { const v = x[k]; if (v && typeof v === 'object' && deep < 2 && (Array.isArray(v) || deep < 1)) { deep++; return `${k}: ${describeJSON(v, d + 1)}`; } return `${k}: ${v && typeof v === 'object' ? (Array.isArray(v) ? 'Array(' + v.length + ')' : '{…}') : describeJSON(v, 9)}`; }).join(', ') + (ks.length > 12 ? `, …(${ks.length} llaves)` : '') + ' }';
+}
+function bibleImportError(fname, msg, j) {
+  const info = `Archivo: ${fname}\nError: ${msg}\nEstructura: ${j === undefined ? '(no es un JSON válido)' : describeJSON(j)}`;
+  modal('No se pudo leer ' + fname, `<p>${esc(msg)}</p><label>Estructura del archivo (cópiela y envíela si necesita adaptar el lector)</label><textarea rows="8" readonly>${esc(info)}</textarea>`,
+    [{ label: '📋 Copiar', fn: () => { (navigator.clipboard ? navigator.clipboard.writeText(info) : Promise.reject()).then(() => toast('Copiado'), () => toast('Seleccione el texto y cópielo manualmente')); return false; } }, { label: 'Cerrar', cls: 'pri' }]);
+}
 async function importBibleFiles(files) {
   let n = 0;
-  for (const f of files) {
+  const prog = mk('div', 'toast', 'Importando…'); document.body.append(prog);
+  for (const [i, f] of files.entries()) {
+    prog.textContent = `Importando ${i + 1} de ${files.length}: ${f.name} (${(f.size / 1048576).toFixed(1)} MB)…`;
+    await new Promise(r => setTimeout(r, 30));
+    let j;
     try {
-      const j = JSON.parse((await f.text()).replace(/^﻿/, ''));
-      const name = (typeof j.name === 'string' && j.name) || (typeof j.version === 'string' && j.version) || f.name.replace(/\.json$/i, '').replace(/^es_/i, '').replace(/[_-]+/g, ' ').toUpperCase();
-      const B = normalizeBible(j, name); await addBible(B); n++;
-      toast(`✓ ${B.name}: ${B.stats.books} libros, ${B.stats.verses.toLocaleString('es')} versículos` + (B.stats.unknown.length ? ` · libros no reconocidos: ${B.stats.unknown.join(', ')}` : ''), 6000);
-    } catch (er) { toast(`"${f.name}" no es válido: ${er.message}`, 4500); }
+      j = JSON.parse((await f.text()).replace(/^﻿/, ''));
+      const name = (typeof j.local_abbreviation === 'string' && j.local_abbreviation) || (typeof j.abbreviation === 'string' && j.abbreviation) || (typeof j.name === 'string' && j.name) || (typeof j.version === 'string' && j.version) || f.name.replace(/\.json$/i, '').replace(/_vid_\d+$/i, '').replace(/^es_/i, '').replace(/[_-]+/g, ' ').toUpperCase();
+      const lang = j.language && typeof j.language.local_name === 'string' ? j.language.local_name : '';
+      const B = normalizeBible(j, name); j = null;
+      if ((S.bibles || []).some(x => x.name === B.name)) { const m = lang.match(/\(([^)]+)\)/); let nm = B.name + ' (' + (m ? m[1] : lang || 2) + ')', k = 2; while (S.bibles.some(x => x.name === nm)) nm = B.name + ' (' + (++k) + ')'; B.name = nm; }
+      await addBible(B); n++;
+      toast(`✓ ${B.name}: ${B.stats.books} libros, ${B.stats.verses.toLocaleString('es')} versículos` + (B.stats.unknown.length ? ` · se omitieron: ${B.stats.unknown.join(', ')}` : ''), 5000);
+    } catch (er) { bibleImportError(f.name, er.message, j); }
   }
+  prog.remove();
   if (n) UI.bibleOpen = true;
   renderBibleTab();
 }
@@ -1193,16 +1244,17 @@ function renderBibleTab() {
   const p = $('#tab-bible'); const bibles = S.bibles || []; const sel = selVersions();
   const opt = (cur, none) => (none ? `<option value="">— ninguna —</option>` : '') + bibles.map(b => `<option value="${b.id}" ${b.id === cur ? 'selected' : ''}>${esc(b.name)}</option>`).join('');
   const P = primaryBible();
-  let html = `<details class="box" id="bVers" ${bibles.length && !UI.bibleOpen ? '' : 'open'}>
+  let html = `<details class="box" id="bVers" ${bibles.length && !UI.bibleOpen && P && !bibles.some(b => b.nv === 0) ? '' : 'open'}>
     <summary style="cursor:pointer;font-weight:700">📚 Versiones${sel.length ? ': <span style="color:var(--warn)">' + esc(sel.map(id => bibleMeta(id).name).join(' + ')) + '</span>' : ''}</summary>
-    <div class="list" style="margin-top:8px">${bibles.map(b => `<div class="li" style="cursor:default${b.nv === 0 ? ';border-color:var(--live)' : ''}"><div class="ic">${b.nv === 0 ? '⚠' : '📖'}</div><div class="tt"><b>${esc(b.name)}</b><small>${b.nt === 27 ? 'Solo Nuevo Testamento' : (b.nt || 0) + ' libros'}${b.nv ? ' · ' + b.nv.toLocaleString('es') + ' vers.' : b.nv === 0 ? ' · <b style="color:var(--live)">sin versículos: elimínela e impórtela de nuevo</b>' : ''}${sel.includes(b.id) ? ' · en proyección' : ''}</small></div><button class="ghost sm" data-ren="${b.id}" title="Renombrar">✎</button><button class="ghost sm" data-del="${b.id}" title="Eliminar">🗑</button></div>`).join('') || '<div class="mut small">Aún no hay versiones cargadas.</div>'}</div>
+    ${bibles.some(b => b.nv === 0) ? `<div class="box" style="margin-top:8px;border-color:var(--live);background:#3a1a1d"><b>⚠ ${bibles.filter(b => b.nv === 0).length} versión(es) quedaron vacías</b><p class="small" style="margin:4px 0 8px">Se importaron con la versión anterior del programa, que no reconocía su formato. Elimínelas y vuelva a importar los mismos archivos .json: ahora se leen correctamente.</p><button id="bDelEmpty" class="red" style="width:100%">🗑 Eliminar versiones vacías</button></div>` : ''}
+    <div class="list" style="margin-top:8px">${bibles.map(b => `<div class="li" style="cursor:default${b.nv === 0 ? ';border-color:var(--live)' : ''}"><div class="ic">${b.nv === 0 ? '⚠' : '📖'}</div><div class="tt"><b>${esc(b.name)}</b><small>${b.nt === 27 ? 'Solo Nuevo Testamento' : (b.nt || 0) + ' libros'}${b.nv ? ' · ' + b.nv.toLocaleString('es') + ' vers.' : b.nv === 0 ? ' · <b style="color:var(--live)">vacía</b>' : ''}${sel.includes(b.id) ? ' · en proyección' : ''}</small></div><button class="ghost sm" data-ren="${b.id}" title="Renombrar">✎</button><button class="ghost sm" data-del="${b.id}" title="Eliminar">🗑</button></div>`).join('') || '<div class="mut small">Aún no hay versiones cargadas.</div>'}</div>
     <div class="row" style="margin-top:8px"><button id="bImp" class="grow sm pri">⬆ Importar .json (varios)</button><button id="bDl" class="grow sm">⬇ Descargar RVR</button></div>
     <input type="file" id="bFile" accept=".json,application/json" multiple class="hidden">
     ${bibles.length ? `<div class="sec-h" style="margin-top:10px">Proyectar (hasta 3 versiones)</div>
     <label>1 · Principal (búsqueda y referencia)</label><select id="bS0">${opt(sel[0], false)}</select>
     <div class="g2" style="gap:0 6px"><div><label>2 · Paralela</label><select id="bS1">${opt(sel[1], true)}</select></div><div><label>3 · Paralela</label><select id="bS2">${opt(sel[2], true)}</select></div></div>
     <label>Disposición con varias versiones</label><select id="bLay"><option value="cols" ${S.settings.parallelLayout !== 'rows' ? 'selected' : ''}>Columnas lado a lado</option><option value="rows" ${S.settings.parallelLayout === 'rows' ? 'selected' : ''}>Filas (una debajo de otra)</option></select>` : ''}
-    <p class="small mut" style="margin:8px 0 0">Formatos: arreglo de libros con <code>chapters</code> [[versos]] (thiagobodruk/bible) o <code>{books:[{chapters:[{verses:[{text}]}]}]}</code>. 66 libros, o 27 si es solo Nuevo Testamento. Use versiones cuya licencia permita proyectarlas.</p>
+    <p class="small mut" style="margin:8px 0 0">Acepta los formatos JSON más comunes: YouVersion/mrk214 (bible-data-es-spa), thiagobodruk, scrollmapper, Zefania, listas de libros/capítulos/versículos u objetos por nombre de libro. Las Biblias católicas importan sus 66 libros comunes. Use versiones cuya licencia permita proyectarlas.</p>
   </details>`;
   if (!P) {
     html += `<div class="box"><b>✍ Pasaje manual</b><p class="small mut">Sin Biblia cargada, puede escribir o pegar el texto.</p><button id="bMan" style="width:100%">Escribir pasaje</button></div>`;
@@ -1263,6 +1315,14 @@ function bindVersions() {
     const b = $('#bDl'); b.disabled = true; b.textContent = 'Descargando…';
     try { const r = await fetch(BIBLE_URL); if (!r.ok) throw new Error('HTTP ' + r.status); const t = (await r.text()).replace(/^﻿/, ''); await addBible(normalizeBible(JSON.parse(t), 'RVR')); toast('Reina-Valera agregada ✓'); renderBibleTab(); }
     catch (e) { toast('No se pudo descargar (' + e.message + '). Importe un archivo JSON.', 4000); b.disabled = false; b.textContent = '⬇ Descargar RVR'; }
+  };
+  const de = $('#bDelEmpty'); if (de) de.onclick = async () => {
+    const empty = S.bibles.filter(b => b.nv === 0);
+    for (const b of empty) { await DB.del('bible:' + b.id); BIBLES.delete(b.id); }
+    const gone = new Set(empty.map(b => b.id));
+    S.bibles = S.bibles.filter(b => !gone.has(b.id));
+    S.settings.bibleSel = (S.settings.bibleSel || []).filter(x => !gone.has(x)); if (!selVersions().length && S.bibles[0]) S.settings.bibleSel = [S.bibles[0].id];
+    await ensureSelLoaded(); save(); renderBibleTab(); toast(empty.length + ' versión(es) vacía(s) eliminada(s). Ahora vuelva a importar los .json.', 5000);
   };
   $$('[data-ren]', d).forEach(b => b.onclick = () => { const m = bibleMeta(b.dataset.ren); const n = prompt('Nombre de la versión (se muestra en pantalla)', m.name); if (n && n.trim()) { m.name = n.trim(); const B = BIBLES.get(m.id); save(); renderBibleTab(); } });
   $$('[data-del]', d).forEach(b => b.onclick = async () => {
