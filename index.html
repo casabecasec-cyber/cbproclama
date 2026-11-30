@@ -1010,25 +1010,132 @@ function editSong(song, addAfter) {
 /* =====================================================================
    PESTAÑA BIBLIA
    ===================================================================== */
-function normalizeBible(j, name) {
-  let arr = Array.isArray(j) ? j : (j.books || j.Books || j.libros || j.data);
-  if (!Array.isArray(arr)) throw new Error('Formato no reconocido');
-  const books = arr.map(b => {
-    let ch = b.chapters || b.Chapters || b.capitulos || b;
-    if (!Array.isArray(ch)) throw new Error('Libro sin capítulos');
-    return ch.map(c => { let v = Array.isArray(c) ? c : (c.verses || c.Verses || c.versiculos || []); return v.map(x => typeof x === 'string' ? x : (x.text || x.Text || x.texto || '')).map(s => String(s).replace(/\s+/g, ' ').trim()); });
-  });
-  if (books.length < 27) throw new Error('Se esperaban 66 libros (o al menos 27)');
-  const off = books.length === 27 ? 39 : 0; // solo Nuevo Testamento
-  const full = []; books.forEach((b, i) => full[i + off] = b);
-  return { name: name || j.name || j.version || 'Biblia', books: full };
+/* ---- Importación flexible de Biblias JSON (muchos formatos) ---- */
+const BOOKS_EN = ['Genesis', 'Exodus', 'Leviticus', 'Numbers', 'Deuteronomy', 'Joshua', 'Judges', 'Ruth', '1 Samuel', '2 Samuel', '1 Kings', '2 Kings', '1 Chronicles', '2 Chronicles', 'Ezra', 'Nehemiah', 'Esther', 'Job', 'Psalms', 'Proverbs', 'Ecclesiastes', 'Song of Solomon', 'Isaiah', 'Jeremiah', 'Lamentations', 'Ezekiel', 'Daniel', 'Hosea', 'Joel', 'Amos', 'Obadiah', 'Jonah', 'Micah', 'Nahum', 'Habakkuk', 'Zephaniah', 'Haggai', 'Zechariah', 'Malachi', 'Matthew', 'Mark', 'Luke', 'John', 'Acts', 'Romans', '1 Corinthians', '2 Corinthians', 'Galatians', 'Ephesians', 'Philippians', 'Colossians', '1 Thessalonians', '2 Thessalonians', '1 Timothy', '2 Timothy', 'Titus', 'Philemon', 'Hebrews', 'James', '1 Peter', '2 Peter', '1 John', '2 John', '3 John', 'Jude', 'Revelation'];
+const BOOK_ALIASES = { 'cantardeloscantares': 21, 'cantaresdesalomon': 21, 'songofsongs': 21, 'canticles': 21, 'canticodeloscanticos': 21, 'salmo': 18, 'psalm': 18, 'hechosdelosapostoles': 43, 'acts of the apostles': 43, 'actsoftheapostles': 43, 'revelations': 65, 'apocalipsisdesanjuan': 65, 'qohelet': 20, 'eclesiastico': -1 };
+function prepBookName(q) {
+  let k = norm(q).replace(/\./g, ' ').replace(/\s+/g, ' ').trim();
+  k = k.replace(/^(iii|tercera|tercer|3ra|3era)\s+/, '3 ').replace(/^(ii|segunda|segundo|2da|2do)\s+/, '2 ').replace(/^(i|primera|primero|primer|1ra|1era|1ro)\s+/, '1 ');
+  k = k.replace(/^(\d)\s+de\s+/, '$1 ').replace(/^(\d)\s*(san|santo|s)\s+/, '$1 ').replace(/^(san|santo|s)\s+/, '').replace(/^el\s+/, '').replace(/^(libro de|book of|evangelio segun|carta a los|carta a|epistola a los)\s+/, '');
+  return k.replace(/\s/g, '');
 }
 function findBook(q) {
-  const k = norm(q).replace(/[\s.]/g, '');
-  if (!k) return -1;
+  const k = prepBookName(q); if (!k) return -1;
+  if (BOOK_ALIASES[k] != null) return BOOK_ALIASES[k];
   let i = BOOKS.findIndex(([n, a]) => norm(n).replace(/\s/g, '') === k || a.split(' ').some(x => norm(x) === k));
-  if (i < 0) i = BOOKS.findIndex(([n]) => norm(n).replace(/\s/g, '').startsWith(k));
+  if (i < 0) i = BOOKS_EN.findIndex(n => norm(n).replace(/\s/g, '') === k);
+  if (i < 0 && k.length >= 2) i = BOOKS.findIndex(([n]) => norm(n).replace(/\s/g, '').startsWith(k));
+  if (i < 0 && k.length >= 2) i = BOOKS_EN.findIndex(n => norm(n).replace(/\s/g, '').startsWith(k));
   return i;
+}
+const cleanVerse = s => String(s ?? '').replace(/<[^>]+>/g, '').replace(/\{[^}]*\}/g, '').replace(/\s+/g, ' ').trim();
+const pick = (o, keys) => { if (!o || typeof o !== 'object') return undefined; for (const k of keys) if (o[k] != null) return o[k]; const low = Object.keys(o).reduce((m, k) => (m[k.toLowerCase()] = o[k], m), {}); for (const k of keys) if (low[k.toLowerCase()] != null) return low[k.toLowerCase()]; return undefined; };
+const K_TEXT = ['text', 'texto', 't', '#text', '__text', '_text', '$t', '$', 'content', 'contenido', 'verse_text', 'versetext', 'value', 'scripture'];
+const K_VNUM = ['verse', 'versiculo', 'versículo', 'v', 'vnumber', 'number', 'num', 'verse_number', 'versenumber', 'id_verse', '@vnumber', '_vnumber'];
+const K_CNUM = ['chapter', 'capitulo', 'capítulo', 'c', 'cnumber', 'chapter_number', 'chapternumber', '@cnumber', '_cnumber'];
+const K_BOOK = ['book_name', 'bookname', 'book', 'libro', 'name', 'nombre', 'bname', 'b', 'book_id', 'bookid', 'bnumber', 'abbrev', 'abbreviation', 'abreviatura', '@bname', '_bname', '@bnumber', '_bnumber'];
+const K_CHAPS = ['chapters', 'capitulos', 'capítulos', 'chapter', 'CHAPTER', 'c', 'caps'];
+const K_VERSES = ['verses', 'versiculos', 'versículos', 'verse', 'VERS', 'vers', 'v'];
+const isNumKey = o => o && typeof o === 'object' && !Array.isArray(o) && Object.keys(o).length && Object.keys(o).every(k => /^\d+$/.test(k));
+function verseList(v) {
+  // devuelve arreglo de textos (índice = versículo-1)
+  if (v == null) return [];
+  if (typeof v === 'string') return [cleanVerse(v)];
+  if (isNumKey(v)) { const out = []; for (const [k, x] of Object.entries(v)) out[+k - 1] = cleanVerse(typeof x === 'string' ? x : pick(x, K_TEXT)); return fillHoles(out); }
+  if (!Array.isArray(v)) { const inner = pick(v, K_VERSES); return inner && inner !== v ? verseList(inner) : []; }
+  const out = [];
+  v.forEach((x, i) => {
+    if (typeof x === 'string' || typeof x === 'number') { out[i] = cleanVerse(x); return; }
+    const n = +pick(x, K_VNUM); const t = pick(x, K_TEXT);
+    out[(n > 0 ? n : i + 1) - 1] = cleanVerse(t);
+  });
+  return fillHoles(out);
+}
+const fillHoles = a => Array.from({ length: a.length }, (_, i) => a[i] || '');
+function chapterList(ch) {
+  if (ch == null) return [];
+  if (isNumKey(ch)) { const out = []; for (const [k, c] of Object.entries(ch)) out[+k - 1] = verseList(c); return fillHoles2(out); }
+  if (!Array.isArray(ch)) { const inner = pick(ch, K_CHAPS); return inner && inner !== ch ? chapterList(inner) : []; }
+  if (ch.length && ch.every(x => typeof x === 'string')) return [verseList(ch)]; // libro de un solo capítulo mal anidado
+  const out = [];
+  ch.forEach((c, i) => {
+    if (Array.isArray(c) || isNumKey(c)) { out[i] = verseList(c); return; }
+    const n = +pick(c, K_CNUM); const vs = pick(c, K_VERSES);
+    out[(n > 0 ? n : i + 1) - 1] = verseList(vs != null ? vs : c);
+  });
+  return fillHoles2(out);
+}
+const fillHoles2 = a => Array.from({ length: a.length }, (_, i) => a[i] || []);
+function bookIndexFrom(o, pos, total) {
+  const nm = typeof o === 'string' ? o : pick(o, K_BOOK);
+  if (total === 66) return pos; if (total === 27) return pos + 39; // lista ordenada estándar: confiar en la posición
+  if (typeof nm === 'number' || /^\d+$/.test(String(nm ?? ''))) { const n = +nm; if (n >= 1 && n <= 66) return n - 1; }
+  if (typeof nm === 'string') { const i = findBook(nm); if (i >= 0) return i; }
+  if (typeof o === 'object') for (const k of ['name', 'book_name', 'abbrev', 'libro', 'nombre']) { const x = pick(o, [k]); if (typeof x === 'string') { const i = findBook(x); if (i >= 0) return i; } }
+  if (total === 66) return pos; if (total === 27) return pos + 39;
+  return -1;
+}
+function findRows(j) {
+  // listas planas de versículos: [{book, chapter, verse, text}] o resultset.row[].field[]
+  const cands = [j, j && j.verses, j && j.Verses, j && j.versiculos, j && j.data, j && j.resultset && j.resultset.row, j && j.rows];
+  for (const c of cands) {
+    if (!Array.isArray(c) || c.length < 100) continue;
+    const s = c[0];
+    if (s && Array.isArray(s.field)) return c.map(r => ({ b: r.field[1], c: r.field[2], v: r.field[3], t: r.field[4] }));
+    if (Array.isArray(s) && s.length >= 4) return c.map(r => r.length >= 5 ? { b: r[1], c: r[2], v: r[3], t: r[4] } : { b: r[0], c: r[1], v: r[2], t: r[3] });
+    if (s && typeof s === 'object' && pick(s, K_CNUM) != null && pick(s, K_VNUM) != null && pick(s, K_TEXT) != null)
+      return c.map(r => ({ b: pick(r, ['book_name', 'bookname', 'book', 'libro', 'b', 'book_id', 'bookid', 'name']), c: pick(r, K_CNUM), v: pick(r, K_VNUM), t: pick(r, K_TEXT) }));
+  }
+  return null;
+}
+function normalizeBible(j, name) {
+  const full = []; const unknown = new Set();
+  const rows = findRows(j);
+  if (rows) {
+    rows.forEach(r => {
+      const bi = bookIndexFrom(String(r.b ?? ''), -1, 0); if (bi < 0) { unknown.add(r.b); return; }
+      const c = +r.c, v = +r.v; if (!(c > 0 && v > 0)) return;
+      ((full[bi] = full[bi] || [])[c - 1] = full[bi][c - 1] || [])[v - 1] = cleanVerse(r.t);
+    });
+    full.forEach((b, i) => { if (b) full[i] = fillHoles2(b).map(fillHoles); });
+  } else {
+    let root = j;
+    if (root && root.XMLBIBLE) root = root.XMLBIBLE;
+    let arr = Array.isArray(root) ? root : pick(root, ['books', 'libros', 'BIBLEBOOK', 'biblebook', 'book', 'data', 'bible', 'testaments']);
+    if (arr && !Array.isArray(arr) && typeof arr === 'object') arr = pick(arr, ['books', 'libros', 'BIBLEBOOK', 'book']) || arr;
+    if (Array.isArray(arr) && arr.length && arr.every(t => t && (t.books || t.libros))) arr = arr.flatMap(t => t.books || t.libros); // por testamentos
+    if (!Array.isArray(arr) && root && typeof root === 'object') {
+      // objeto cuyas llaves son nombres de libros: {"Génesis": {...}}
+      const keys = Object.keys(arr && typeof arr === 'object' ? arr : root); const src = arr && typeof arr === 'object' ? arr : root;
+      const hits = keys.filter(k => findBook(k) >= 0);
+      if (hits.length >= 20) { hits.forEach(k => { const i = findBook(k); full[i] = chapterList(src[k]); }); arr = null; }
+      else throw new Error('Formato no reconocido (no se encontró la lista de libros)');
+    }
+    if (arr) {
+      if (!arr.length) throw new Error('La lista de libros está vacía');
+      arr.forEach((b, pos) => {
+        const bi = bookIndexFrom(b, pos, arr.length); if (bi < 0) { unknown.add(pick(b, K_BOOK) || '#' + (pos + 1)); return; }
+        const ch = Array.isArray(b) ? b : (pick(b, K_CHAPS) ?? pick(b, K_VERSES) ?? b);
+        if (!full[bi] || !full[bi].length) full[bi] = chapterList(ch);
+      });
+    }
+  }
+  const nBooks = full.filter(b => b && b.length).length;
+  const nVerses = full.reduce((s, b) => s + (b ? b.reduce((t, c) => t + c.filter(Boolean).length, 0) : 0), 0);
+  if (nBooks < 1 || nVerses < 500) throw new Error(`no se encontraron versículos legibles (libros: ${nBooks}, versículos: ${nVerses})`);
+  const meta = j && !Array.isArray(j) ? (j.metadata || j.info || j) : {};
+  const nm = name || (typeof meta.name === 'string' && meta.name) || (typeof meta.version === 'string' && meta.version) || 'Biblia';
+  return { name: nm, books: full, stats: { books: nBooks, verses: nVerses, unknown: [...unknown].slice(0, 8) } };
+}
+function bibleProblem(r) {
+  // explica por qué una referencia no se encontró
+  if (!r) return 'No se reconoce el libro. Ej: Juan 3:16-18, Sal 23, 1 Co 13:4-7';
+  const ids = selVersions(); const P = BIBLES.get(ids[0]);
+  if (!P) return 'No hay versión principal seleccionada en 📚 Versiones.';
+  const name = bibleMeta(ids[0]).name, bk = BOOKS[r.book][0];
+  if (!P.books[r.book] || !P.books[r.book].length) return `La versión "${name}" no contiene el libro ${bk}.`;
+  if (!P.books[r.book][r.chapter - 1] || !P.books[r.book][r.chapter - 1].length) return `${bk} tiene ${P.books[r.book].length} capítulos en "${name}".`;
+  return `${bk} ${r.chapter} tiene ${P.books[r.book][r.chapter - 1].length} versículos en "${name}".`;
 }
 function parseRef(s) {
   const m = String(s).trim().match(/^([1-3]?\s*[A-Za-zÁÉÍÓÚáéíóúÑñü.\s]+?)\s*(\d+)(?:\s*[:.,]\s*(\d+)(?:\s*[-–]\s*(\d+))?)?\s*$/);
@@ -1041,7 +1148,9 @@ const BIBLES = new Map();
 const bibleMeta = id => (S.bibles || []).find(b => b.id === id);
 async function getBible(id) {
   if (!id) return null; if (BIBLES.has(id)) return BIBLES.get(id);
-  const d = await DB.get('bible:' + id); if (d) BIBLES.set(id, d); return d || null;
+  const d = await DB.get('bible:' + id); if (d) BIBLES.set(id, d);
+  const m = bibleMeta(id); if (d && m && m.nv == null) { m.nv = d.books.reduce((s, b) => s + (b ? b.reduce((t, c) => t + (c || []).filter(Boolean).length, 0) : 0), 0); m.nt = d.books.filter(b => b && b.length).length; save(); }
+  return d || null;
 }
 function selVersions() { return (S.settings.bibleSel || []).filter((id, i, a) => id && bibleMeta(id) && a.indexOf(id) === i).slice(0, 3); }
 const primaryBible = () => BIBLES.get(selVersions()[0]) || null;
@@ -1067,15 +1176,16 @@ async function importBibleFiles(files) {
     try {
       const j = JSON.parse((await f.text()).replace(/^﻿/, ''));
       const name = (typeof j.name === 'string' && j.name) || (typeof j.version === 'string' && j.version) || f.name.replace(/\.json$/i, '').replace(/^es_/i, '').replace(/[_-]+/g, ' ').toUpperCase();
-      await addBible(normalizeBible(j, name)); n++;
+      const B = normalizeBible(j, name); await addBible(B); n++;
+      toast(`✓ ${B.name}: ${B.stats.books} libros, ${B.stats.verses.toLocaleString('es')} versículos` + (B.stats.unknown.length ? ` · libros no reconocidos: ${B.stats.unknown.join(', ')}` : ''), 6000);
     } catch (er) { toast(`"${f.name}" no es válido: ${er.message}`, 4500); }
   }
-  if (n) { toast(n + ' versión(es) bíblica(s) agregada(s) ✓'); UI.bibleOpen = true; }
+  if (n) UI.bibleOpen = true;
   renderBibleTab();
 }
 async function addBible(b) {
   const id = uid(); await DB.set('bible:' + id, b); BIBLES.set(id, b);
-  S.bibles = S.bibles || []; S.bibles.push({ id, name: b.name, nt: b.books.filter(Boolean).length });
+  S.bibles = S.bibles || []; S.bibles.push({ id, name: b.name, nt: b.books.filter(x => x && x.length).length, nv: b.stats ? b.stats.verses : 0 });
   const sel = selVersions(); if (!sel.length) S.settings.bibleSel = [id];
   save(); return id;
 }
@@ -1085,7 +1195,7 @@ function renderBibleTab() {
   const P = primaryBible();
   let html = `<details class="box" id="bVers" ${bibles.length && !UI.bibleOpen ? '' : 'open'}>
     <summary style="cursor:pointer;font-weight:700">📚 Versiones${sel.length ? ': <span style="color:var(--warn)">' + esc(sel.map(id => bibleMeta(id).name).join(' + ')) + '</span>' : ''}</summary>
-    <div class="list" style="margin-top:8px">${bibles.map(b => `<div class="li" style="cursor:default"><div class="ic">📖</div><div class="tt"><b>${esc(b.name)}</b><small>${b.nt === 27 ? 'Solo Nuevo Testamento' : (b.nt || 66) + ' libros'}${sel.includes(b.id) ? ' · en proyección' : ''}</small></div><button class="ghost sm" data-ren="${b.id}" title="Renombrar">✎</button><button class="ghost sm" data-del="${b.id}" title="Eliminar">🗑</button></div>`).join('') || '<div class="mut small">Aún no hay versiones cargadas.</div>'}</div>
+    <div class="list" style="margin-top:8px">${bibles.map(b => `<div class="li" style="cursor:default${b.nv === 0 ? ';border-color:var(--live)' : ''}"><div class="ic">${b.nv === 0 ? '⚠' : '📖'}</div><div class="tt"><b>${esc(b.name)}</b><small>${b.nt === 27 ? 'Solo Nuevo Testamento' : (b.nt || 0) + ' libros'}${b.nv ? ' · ' + b.nv.toLocaleString('es') + ' vers.' : b.nv === 0 ? ' · <b style="color:var(--live)">sin versículos: elimínela e impórtela de nuevo</b>' : ''}${sel.includes(b.id) ? ' · en proyección' : ''}</small></div><button class="ghost sm" data-ren="${b.id}" title="Renombrar">✎</button><button class="ghost sm" data-del="${b.id}" title="Eliminar">🗑</button></div>`).join('') || '<div class="mut small">Aún no hay versiones cargadas.</div>'}</div>
     <div class="row" style="margin-top:8px"><button id="bImp" class="grow sm pri">⬆ Importar .json (varios)</button><button id="bDl" class="grow sm">⬇ Descargar RVR</button></div>
     <input type="file" id="bFile" accept=".json,application/json" multiple class="hidden">
     ${bibles.length ? `<div class="sec-h" style="margin-top:10px">Proyectar (hasta 3 versiones)</div>
@@ -1117,7 +1227,7 @@ function renderBibleTab() {
   fillCh();
   const doSearch = (quiet) => {
     const r = parseRef($('#bRef').value); const res = r && lookup(r);
-    if (!res) { $('#bRes').classList.add('hidden'); if (!quiet && $('#bRef').value.trim()) toast('Referencia no encontrada. Ej: Juan 3:16-18'); return; }
+    if (!res) { $('#bRes').classList.add('hidden'); if (!quiet && $('#bRef').value.trim()) toast('No encontrado: ' + bibleProblem(r), 5000); return; }
     res.perSlide = +$('#bPer').value || res.perSlide;
     UI.bibleRes = res; UI.bibleRef = $('#bRef').value;
     $('#bRes').classList.remove('hidden'); $('#bResT').textContent = res.ref + ' · ' + res.version;
@@ -1459,6 +1569,7 @@ async function bootApp() {
   try { // migrar Biblia única de la versión anterior
     const old = await DB.get('bible');
     if (old && old.books) { await addBible(old); await DB.del('bible'); }
+    for (const b of S.bibles || []) if (b.nv == null) { await getBible(b.id); if (!selVersions().includes(b.id)) BIBLES.delete(b.id); }
     await ensureSelLoaded();
   } catch (e) { }
   livePV = new ProjectorView($('#livePrev'), { muted: true });
